@@ -1,0 +1,39 @@
+# Advent of Code 2026
+My C# solutions to [Advent of Code 2026](https://adventofcode.com/2026).
+
+## Set-up
+If you'd like to run my solutions on your input, you can clone this repo, and either manually create the file `Inputs/Day{n}.txt`, or alternatively you can run `dotnet user-secrets set SessionToken your-aoc-session-token`, and your input will be fetched automatically.
+
+This project is using `.NET 11.0`.
+
+## Notes
+Here you can easily navigate each days code and read about how well I think I did.
+
+### Legend
+⚫ Unsolved (probably because the problem isn't out yet, or I forgot to push).
+
+#### Purely functional solutions
+🟣 The quintessential one-liner. \
+🟢 Functions are allowed: 1. base cases 2. variable initialisations 3. return line. \
+🟡 Fully functional solution that is a bit all-over-the-place.
+
+#### Multi-paradigm solutions
+🟪 The quintessential multi-paradigm solution. Clear reduced code that is functional where possible with simplified iterative parts. \
+🟩 Short, succinct code \
+🟨 Unreduced code, but not largely inefficient. \
+🟥 A poorer solution than most out there. (Brute forces when there's no need, hard-coded to my input etc.)
+
+| **Day** | **Verbosity** | **Notes** |
+|:---:|:---:|:---:|
+| [1](AdventOfCode2026/Day01.cs) | ⚫ |  |
+| [2](AdventOfCode2026/Day02.cs) | ⚫ |  |
+| [3](AdventOfCode2026/Day03.cs) | ⚫ |  |
+| [4](AdventOfCode2026/Day04.cs) | ⚫ |  |
+| [5](AdventOfCode2026/Day05.cs) | ⚫ |  |
+| [6](AdventOfCode2026/Day06.cs) | ⚫ |  |
+| [7](AdventOfCode2026/Day07.cs) | ⚫ |  |
+| [8](AdventOfCode2026/Day08.cs) | ⚫ |  |
+| [9](AdventOfCode2026/Day09.cs) | ⚫ |  |
+| [10](AdventOfCode2026/Day10.cs) | ⚫ |  |
+| [11](AdventOfCode2026/Day11.cs) | ⚫ |  |
+| [12](AdventOfCode2026/Day12.cs) | ⚫ |  |
