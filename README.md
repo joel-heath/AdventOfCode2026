@@ -10,7 +10,7 @@ This project is using `.NET 11.0`.
 Here you can easily navigate each days code and read about how well I think I did.
 
 ### Legend
-⚫ Unsolved (probably because the problem isn't out yet, or I forgot to push).
+⚫ Unsolved, probably cuz im lowkey drowning in uni work 😔✌️✌️ (slowed + reverb)
 
 #### Purely functional solutions
 🟣 The quintessential one-liner. \
@@ -25,7 +25,7 @@ Here you can easily navigate each days code and read about how well I think I di
 
 | **Day** | **Verbosity** | **Notes** |
 |:---:|:---:|:---:|
-| [1](AdventOfCode2026/Day01.cs) | ⚫ |  |
+| [1](AdventOfCode2026/Day01.cs) | 🟣 | Actually the first time I learnt about `.CountBy()`, as in this instance creating `IGrouping`s is unnecessary and can be skipped! Really missing partial function application because why the actual sigma do I have to write `.Aggregate((acc, x) => acc * x)` instead of some `.Aggregate((*))` 😭 |
 | [2](AdventOfCode2026/Day02.cs) | ⚫ |  |
 | [3](AdventOfCode2026/Day03.cs) | ⚫ |  |
 | [4](AdventOfCode2026/Day04.cs) | ⚫ |  |

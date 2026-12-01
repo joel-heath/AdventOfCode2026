@@ -7,10 +7,10 @@ public static class ExtensionMethods
     public static string[] Lines(this string source, StringSplitOptions options = StringSplitOptions.None)
         => source.Split(Environment.NewLine, options);
 
-    public static string[] Groups(this string source, StringSplitOptions options = StringSplitOptions.None)
+    public static string[] Blocks(this string source, StringSplitOptions options = StringSplitOptions.None)
         => source.Split(Environment.NewLine + Environment.NewLine, options);
 
-    public static string[][] GroupsLines(this string source, StringSplitOptions options = StringSplitOptions.None)
+    public static string[][] BlocksLines(this string source, StringSplitOptions options = StringSplitOptions.None)
         => [..source.Split(Environment.NewLine + Environment.NewLine, options)
                     .Select(group => group.Split(Environment.NewLine))];
 
