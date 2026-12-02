@@ -432,7 +432,25 @@ public static class ExtensionMethods
         foreach (var item in source) yield return item;
     }
 
+    public static IEnumerable<T> TakeUntil<T>(this IEnumerable<T> source, Func<T, bool> predicate)
+    {
+        foreach (var item in source)
+        {
+            if (predicate(item))
+                yield break;
+            yield return item;
+        }
+    }
 
+    public static IEnumerable<T> TakeUntilIncl<T>(this IEnumerable<T> source, Func<T, bool> predicate)
+    {
+        foreach (var item in source)
+        {
+            yield return item;
+            if (predicate(item))
+                yield break;
+        }
+    }
 
     public static bool InvokeTruthfully(this Action action)
     {
