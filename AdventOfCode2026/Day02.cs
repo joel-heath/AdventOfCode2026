@@ -43,31 +43,14 @@ public class Day02 : IDay
         return $"{count}";
     }
 
-    static List<char> FindBestPermutation(List<char> cols)
-    {
-        List<char> best = [];
-
-        char[] starting = "rvbgyo".ToCharArray();
-        var first = starting.First(cols.Contains);
-        best.Add(first);
-        cols.Remove(first);
-
-        // now for the rest greedily take as large leaps as possible
-
-        while (cols.Count > 0)
-        {
-            var next = cols.MaxBy(col => DistanceTo(col, best[^1]));
-            best.Add(next);
-            cols.Remove(next);
-        }
-
-        return best;
-    }
-
     public string SolvePart2(string input)
     {
         var counts = new Dictionary<char, int>(input.CountBy(n => n));
-        var order = FindBestPermutation([.. counts.Keys]);
-        return $"{order.Sum(col => counts[col] * colors.Length)}";
+        (var bestOrder, var distance) =
+            counts.Keys.Permute()
+            .Select(perm => (perm, distance:int.Parse(SolvePart1(new string([.. perm])))))
+            .MaxBy(t => t.distance);
+
+        return $"{distance + bestOrder.Sum(col => (counts[col] - 1) * colors.Length)}";
     }
 }
