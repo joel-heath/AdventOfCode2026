@@ -10,51 +10,34 @@ public class Day02 : IDay
         { "obbvb", "16" },
         { "roygbv", "11" },
         { "vbgyor", "30" },
-        { "vvvvvv", "35" },
+        { "vvvvvv", "35" }
     };
     public Dictionary<string, string> UnitTestsP2 { get; } = new()
     {
-        { "TestInput1", "ExpectedOutput1" },
+        { "rybryb", "32" },
+        { "vrvbvg", "33" },
+        { "groovyyoyo", "55" },
+        { "roygbvroygbvroygbv", "103" }
     };
-
-    static class WaypointFactory
-    {
-        private static IEnumerable<char> GenerateWaypoints()
-        {
-            while (true)
-            {
-                yield return 'o';
-                yield return 'y';
-                yield return 'g';
-                yield return 'b';
-                yield return 'v';
-                yield return 'r';
-            }
-        }
-
-        private static IEnumerator<char> _waypoints = GenerateWaypoints().GetEnumerator();
-
-        public static IEnumerable<char> Waypoints()
-        {
-            while (true)
-            {
-                _waypoints.MoveNext();
-                yield return _waypoints.Current;
-            }
-        }
-
-        public static void ResetWaypoints()
-        {
-            _waypoints = GenerateWaypoints().GetEnumerator();
-        }
-    }
-
-
 
     public string SolvePart1(string input)
     {
-        WaypointFactory.ResetWaypoints();
-        return $"{input.Sum(target => WaypointFactory.Waypoints().TakeUntilIncl(waypoint => waypoint == target).Count())}";
+        char[] colors = "roygbv".ToCharArray();
+        int curr = 0;
+        int count = 0;
+
+        foreach (var target in input)
+        {
+            // find the NEXT occurrence, i.e. move at least one step every time
+            do
+            {
+                curr = (curr + 1) % colors.Length;
+                count++;
+            }
+            while (colors[curr] != target);
+        }
+
+        return $"{count}";
     }
 
     public string SolvePart2(string input)
