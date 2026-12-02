@@ -26,7 +26,7 @@ Here you can easily navigate each days code and read about how well I think I di
 | **Day** | **Verbosity** | **Notes** |
 |:---:|:---:|:---:|
 | [1](AdventOfCode2026/Day01.cs) | 🟣 | Actually the first time I learnt about `.CountBy()`, as in this instance creating `IGrouping`s is unnecessary and can be skipped! Really missing partial function application because why the actual sigma do I have to write `.Aggregate((acc, x) => acc * x)` instead of some `.Aggregate((*))` 😭 |
-| [2](AdventOfCode2026/Day02.cs) | ⚫ |  |
+| [2](AdventOfCode2026/Day02.cs) | 🟢 | the most trouble a day 2 has ever given me 😭 I got to use `.CountBy()` AGAIN I'm becoming a count by expert. My approach was to bruteforce the highest distance of a just the unique colours with no repeats, then add in full-length cycles for each colour repeat. lowk a greedy algorithm would've worked fine but oh well. |
 | [3](AdventOfCode2026/Day03.cs) | ⚫ |  |
 | [4](AdventOfCode2026/Day04.cs) | ⚫ |  |
 | [5](AdventOfCode2026/Day05.cs) | ⚫ |  |

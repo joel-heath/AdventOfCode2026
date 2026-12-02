@@ -29,28 +29,19 @@ public class Day02 : IDay
         return difference <= 0 ? difference + colors.Length : difference;
     }
 
+    static int CalculateDistance(char[] program)
+        => program.Aggregate((curr: 'r', count: 0), (acc, target) => (target, acc.count + DistanceTo(target, acc.curr))).count;
+
     public string SolvePart1(string input)
-    {
-        char curr = 'r';
-        int count = 0;
-
-        foreach (var target in input)
-        {
-            count += DistanceTo(target, curr);
-            curr = target;
-        }
-
-        return $"{count}";
-    }
+        => $"{CalculateDistance(input.ToCharArray())}";
 
     public string SolvePart2(string input)
     {
         var counts = new Dictionary<char, int>(input.CountBy(n => n));
-        (var bestOrder, var distance) =
-            counts.Keys.Permute()
-            .Select(perm => (perm, distance:int.Parse(SolvePart1(new string([.. perm])))))
-            .MaxBy(t => t.distance);
+        var bestOrder = counts.Keys.Permute()
+            .Select(p => p.ToArray())
+            .MaxBy(CalculateDistance)!;
 
-        return $"{distance + bestOrder.Sum(col => (counts[col] - 1) * colors.Length)}";
+        return $"{bestOrder.Sum(col => (counts[col] - 1) * colors.Length) + CalculateDistance(bestOrder)}";
     }
 }
