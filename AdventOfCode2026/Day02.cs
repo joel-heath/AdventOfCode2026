@@ -23,18 +23,17 @@ public class Day02 : IDay
     public string SolvePart1(string input)
     {
         char[] colors = "roygbv".ToCharArray();
-        int curr = 0;
+        char curr = 'r';
         int count = 0;
 
         foreach (var target in input)
         {
-            // find the NEXT occurrence, i.e. move at least one step every time
-            do
-            {
-                curr = (curr + 1) % colors.Length;
-                count++;
-            }
-            while (colors[curr] != target);
+            var difference = colors.IndexOf(target) - colors.IndexOf(curr);
+            if (difference <= 0)
+                difference += colors.Length;
+
+            count += difference;
+            curr = target;
         }
 
         return $"{count}";
