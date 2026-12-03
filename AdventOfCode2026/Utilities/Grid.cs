@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Text;
 
 namespace AdventOfCode2026.Utilities;
@@ -249,6 +250,30 @@ public class Grid<T>(int x, int y)
             array[y] = row;
         }
         return array;
+    }
+
+    public IEnumerable<T> Row(int y)
+    {
+        for (int x = 0; x < Width; x++)
+            yield return points[x, y];
+    }
+
+    public IEnumerable<T> Column(int x)
+    {
+        for (int y = 0; y < Height; y++)
+            yield return points[x, y];
+    }
+
+    public IEnumerable<IEnumerable<T>> Rows()
+    {
+        for (int y = 0; y < Height; y++)
+            yield return Row(y);
+    }
+
+    public IEnumerable<IEnumerable<T>> Columns()
+    {
+        for (int x = 0; x < Width; x++)
+            yield return Column(x);
     }
 }
 
