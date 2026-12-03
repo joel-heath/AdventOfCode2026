@@ -74,7 +74,7 @@ public class Day03 : IDay
         foreach (var (a, b) in pairs)
         {
             var difference = b - a;
-            var transpose = (difference.Y, difference.X);
+            var transpose = (difference.Y, -difference.X);
 
             Point c = a + transpose, d = b + transpose;
 
@@ -83,22 +83,6 @@ public class Day03 : IDay
                 squares++;
         }
 
-
-        // a - c
-        // |   |
-        // b - d
-
-        // (a, b) Square
-        // (a, c) Square
-        // (a, d) X
-
-        // (b, c) X
-        // (b, d) X
-        // (c, d) X
-
-        // we double count every square based on each pairing
-        squares /= 2;
-
-        return $"{squares}";
+        return $"{squares / 2}";
     }
 }
