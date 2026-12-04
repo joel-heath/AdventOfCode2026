@@ -20,16 +20,7 @@ public class Day04 : IDay
     };
     public Dictionary<string, string> UnitTestsP2 { get; } = new()
     {
-        { "rgbry", "5" },
-        { "rgbrgb", "3" },
-        { "rgbrg", "3" },
-        { "rrrrrr", "1" },
-        { "rgbrgbrgbr", "3" },
-        { "?rv", "2" },
-        { "o??v???y", "5" },
-        { "??bg?v??", "4" },
-        { "??b?????", "1" },
-        { "???", "1" },
+        { "rro??\r\n?g\r\n?g???\r\n??r?????\r\n??g?\r\n??\r\nyy?v?o\r\n???v\r\nb?g??\r\n?y??v?or\r\n????r?o\r\n??\r\n?????\r\n?r??v?r", "16" },
     };
 
     public string SolvePart1(string input)
@@ -69,7 +60,6 @@ public class Day04 : IDay
                 cost += instruction.Length;
                 continue barcodes;
             }
-
         }
 
         return $"{cost}";
@@ -77,6 +67,38 @@ public class Day04 : IDay
 
     public string SolvePart2(string input)
     {
-        return $"{string.Empty}";
+        var barcode = string.Concat(input.Where(c => c != '\r' && c != '\n'));
+
+        instructions:
+        for (int i = 1; i <= barcode.Length; i++)
+        {
+            MutableString instruction = barcode[..i];
+            for (int j = 0; j < barcode.Length; j++)
+            {
+                int k = j % instruction.Length;
+
+                if (instruction[k] == barcode[j])
+                {
+
+                }
+                else if (barcode[j] == '?')
+                {
+                    // free win
+                }
+                else if (instruction[k] == '?')
+                {
+                    instruction[k] = barcode[j];
+                }
+                else
+                {
+                    continue instructions;
+                }
+            }
+
+            // it actually matched
+            return $"{instruction.Length}";
+        }
+
+        return "couldnt find it skullemoji";
     }
 }
