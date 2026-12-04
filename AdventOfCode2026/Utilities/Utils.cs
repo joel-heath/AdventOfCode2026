@@ -59,7 +59,7 @@ public static partial class Utils
     public static IEnumerable<int> Range(int count) => Range(0, count);
 
     /// <summary>
-    /// Enumerable.Range but lazily evaluated & can have negative counts to go in reverse
+    /// Enumerable.Range but can have negative counts to go in reverse
     /// </summary>
     /// <param name="start">The starting element of the range</param>
     /// <param name="count">The vector difference between the start value and end</param>

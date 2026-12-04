@@ -1,5 +1,4 @@
 using AdventOfCode2026.Utilities;
-using System.Drawing;
 
 namespace AdventOfCode2026;
 
