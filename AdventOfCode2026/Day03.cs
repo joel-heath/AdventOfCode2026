@@ -56,6 +56,5 @@ public class Day03 : IDay
             .Select(p => (C: p.A + p.t, D: p.B + p.t))
             .Where(p => grid.Contains(p.C) && grid.Contains(p.D))
             .Count(p => grid[p.C] == '#' && grid[p.D] == '#') / 2}";
-
     }
 }
