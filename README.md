@@ -28,7 +28,7 @@ Here you can easily navigate each days code and read about how well I think I di
 | [1](AdventOfCode2026/Day01.cs) | 🟣 | Actually the first time I learnt about `.CountBy()`, as in this instance creating `IGrouping`s is unnecessary and can be skipped! Really missing partial function application because why the actual sigma do I have to write `.Aggregate((acc, x) => acc * x)` instead of some `.Aggregate((*))` 😭 |
 | [2](AdventOfCode2026/Day02.cs) | 🟢 | the most trouble a day 2 has ever given me 😭 I got to use `.CountBy()` AGAIN I'm becoming a count by expert. My approach was to bruteforce the highest distance of a just the unique colours with no repeats, then add in full-length cycles for each colour repeat. lowk a greedy algorithm would've worked fine but oh well. |
 | [3](AdventOfCode2026/Day03.cs) | 🟢 | Today's gave me a chance to improve the efficiency of my Combinatorics class (which I made while taking a Maths module two years ago, and no longer remember how any of it works. Copilot was keen to have a hand in it and now I REALLY don't understand why any of it works. |
-| [4](AdventOfCode2026/Day04.cs) | ⚫ |  |
+| [4](AdventOfCode2026/Day04.cs) | 🟩 | I got a chance to use C# 15's new labeled break and continue which is so nice to have. I tried probably 3 wholly different approaches including Regexes and was considering some sort of state-space search but thankfully the right approach finally clicked: consider every prefix of the barcode, then greedily assign values to the illegible colours, it's actually pretty simple! |
 | [5](AdventOfCode2026/Day05.cs) | ⚫ |  |
 | [6](AdventOfCode2026/Day06.cs) | ⚫ |  |
 | [7](AdventOfCode2026/Day07.cs) | ⚫ |  |

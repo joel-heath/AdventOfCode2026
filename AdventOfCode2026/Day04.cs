@@ -23,82 +23,33 @@ public class Day04 : IDay
         { "rro??\r\n?g\r\n?g???\r\n??r?????\r\n??g?\r\n??\r\nyy?v?o\r\n???v\r\nb?g??\r\n?y??v?or\r\n????r?o\r\n??\r\n?????\r\n?r??v?r", "16" },
     };
 
-    public string SolvePart1(string input)
+    private int BarcodeCost(string barcode)
     {
-        int cost = 0;
-
-        barcodes:
-        foreach (var barcode in input.Lines())
-        {
-            instructions:
-            for (int i = 1; i <= barcode.Length; i++)
-            {
-                MutableString instruction = barcode[..i];
-                for (int j = 0; j < barcode.Length; j++)
-                {
-                    int k = j % instruction.Length;
-
-                    if (instruction[k] == barcode[j])
-                    {
-
-                    }
-                    else if (barcode[j] == '?')
-                    {
-                        // free win
-                    }
-                    else if (instruction[k] == '?')
-                    {
-                        instruction[k] = barcode[j];
-                    }
-                    else
-                    {
-                        continue instructions;
-                    }
-                }
-
-                // it actually matched
-                cost += instruction.Length;
-                continue barcodes;
-            }
-        }
-
-        return $"{cost}";
-    }
-
-    public string SolvePart2(string input)
-    {
-        var barcode = string.Concat(input.Where(c => c != '\r' && c != '\n'));
-
         instructions:
         for (int i = 1; i <= barcode.Length; i++)
         {
             MutableString instruction = barcode[..i];
             for (int j = 0; j < barcode.Length; j++)
             {
-                int k = j % instruction.Length;
+                char barChar = barcode[j];
+                char instChar = instruction[j % instruction.Length];
 
-                if (instruction[k] == barcode[j])
+                if (barChar != instChar && barChar != '?')
                 {
-
-                }
-                else if (barcode[j] == '?')
-                {
-                    // free win
-                }
-                else if (instruction[k] == '?')
-                {
-                    instruction[k] = barcode[j];
-                }
-                else
-                {
-                    continue instructions;
+                    if (instChar == '?')
+                        instruction[j % instruction.Length] = barcode[j];
+                    else
+                        continue instructions;
                 }
             }
-
-            // it actually matched
-            return $"{instruction.Length}";
+            return instruction.Length;
         }
-
-        return "couldnt find it skullemoji";
+        return -1; // (unreachable)
     }
+
+    public string SolvePart1(string input)
+        => $"{input.Lines().Sum(BarcodeCost)}";
+
+    public string SolvePart2(string input)
+        => $"{BarcodeCost(string.Concat(input.Where(c => c != '\r' && c != '\n')))}";
 }
