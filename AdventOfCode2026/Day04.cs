@@ -35,37 +35,41 @@ public class Day04 : IDay
     public string SolvePart1(string input)
     {
         int cost = 0;
+
+        barcodes:
         foreach (var barcode in input.Lines())
         {
-            string rawInstruction = $"{barcode[0]}";
-            MutableString instruction = $"{barcode[0]}";
-            string surplus = string.Empty;
-            int j = 0;
-
-            foreach (var (c, i) in barcode.Select((c, i) => (c, i)).Skip(1))
+            instructions:
+            for (int i = 1; i <= barcode.Length; i++)
             {
-                if (instruction[j] == '?') // warning: assuming greedy works 🙏
-                    instruction[j] = c;
+                MutableString instruction = barcode[..i];
+                for (int j = 0; j < barcode.Length; j++)
+                {
+                    int k = j % instruction.Length;
 
-                if (c == instruction[j] || c == '?')
-                {
-                    surplus += c;
-                    j = (j + 1) % instruction.Length;
-                }
-                else
-                {
-                    if (j > 0)
+                    if (instruction[k] == barcode[j])
                     {
-                        rawInstruction += surplus;
-                        surplus = string.Empty;
-                        j = 0;
+
                     }
-                    rawInstruction += c;
-                    instruction = rawInstruction; // undo our locking in of '?'
+                    else if (barcode[j] == '?')
+                    {
+                        // free win
+                    }
+                    else if (instruction[k] == '?')
+                    {
+                        instruction[k] = barcode[j];
+                    }
+                    else
+                    {
+                        continue instructions;
+                    }
                 }
+
+                // it actually matched
+                cost += instruction.Length;
+                continue barcodes;
             }
 
-            cost += instruction.Length;
         }
 
         return $"{cost}";
