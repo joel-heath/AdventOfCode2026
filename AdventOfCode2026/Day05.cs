@@ -17,13 +17,11 @@ public class Day05 : IDay
 
     static long PressButton(long cookTime, string button)
     {
-        string time = cookTime.ToString();
-
         if (button == "[oct]")
             return long.Parse(Convert.ToString(cookTime, 8));
 
         if (button == "[bksp]")
-            return time.Length == 1 ? 0 : long.Parse(time[..^1]);
+            return $"{cookTime}".Length == 1 ? 0 : long.Parse($"{cookTime}"[..^1]);
 
         if (button[1] == '*')
             return cookTime * long.Parse($"{button[2]}");
@@ -32,30 +30,18 @@ public class Day05 : IDay
             return cookTime / long.Parse($"{button[2]}");
 
         if (button.Length > 3) // [A->B]
-            return long.Parse(time.Replace(button[1], button[4]));
+            return long.Parse($"{cookTime}".Replace(button[1], button[4]));
 
-        // [A]
-        if (time == "0") return long.Parse($"{button[1]}");
-        
-        return long.Parse($"{time}{button[1]}");
+        return long.Parse($"{cookTime}{button[1]}"); // [A]
     }
 
     public string SolvePart1(string input)
-    {
-        HashSet<long> cookTimes = [];
-        string[] microwave = input.Split(' ');
-        foreach (string[] buttons in microwave.Multichoose(3).SelectMany(b => b.Permute()))
-        {
-            long cookTime = 0;
-
-            foreach (var button in buttons)
-                cookTime = PressButton(cookTime, button);
-
-            cookTimes.Add(cookTime);
-        }
-
-        return $"{cookTimes.Sum()}";
-    }
+        => $"{input.Split(' ')
+            .Multichoose(3)
+            .SelectMany(b => b.Permute())
+            .Select(bs => bs.Aggregate(0L, (t, b) => PressButton(t, b)))
+            .Distinct()
+            .Sum()}";
 
     static void Traverse(long cookTime, string[] buttons, HashSet<long> seen)
     {
@@ -69,10 +55,8 @@ public class Day05 : IDay
 
     public string SolvePart2(string input)
     {
-        string[] buttons = input.Split(' ');
-
         HashSet<long> cookTimes = [];
-        Traverse(0, buttons, cookTimes);
+        Traverse(0, input.Split(' '), cookTimes);
         return $"{cookTimes.Sum()}";
     }
 }
