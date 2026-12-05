@@ -16,24 +16,16 @@ public class Day05 : IDay
     };
 
     static long PressButton(long cookTime, string button)
-    {
-        if (button == "[oct]")
-            return long.Parse(Convert.ToString(cookTime, 8));
-
-        if (button == "[bksp]")
-            return $"{cookTime}".Length == 1 ? 0 : long.Parse($"{cookTime}"[..^1]);
-
-        if (button[1] == '*')
-            return cookTime * long.Parse($"{button[2]}");
-
-        if (button[1] == '/')
-            return cookTime / long.Parse($"{button[2]}");
-
-        if (button.Length > 3) // [A->B]
-            return long.Parse($"{cookTime}".Replace(button[1], button[4]));
-
-        return long.Parse($"{cookTime}{button[1]}"); // [A]
-    }
+        => button switch
+        {
+            "[oct]"                            => long.Parse(Convert.ToString(cookTime, 8)),
+            "[bksp]"                           => cookTime / 10,
+            ['[', '*', var A, ']']             => cookTime * (A - '0'),
+            ['[', '/', var A, ']']             => cookTime / (A - '0'),
+            ['[', var A, '-', '>', var B, ']'] => long.Parse($"{cookTime}".Replace(A, B)),
+            ['[', var A, ']']                  => long.Parse($"{cookTime}{A}"),
+            _ => throw new InvalidOperationException()
+        };
 
     public string SolvePart1(string input)
         => $"{input.Split(' ')
@@ -48,7 +40,7 @@ public class Day05 : IDay
         foreach (var button in buttons)
         {
             long newTime = PressButton(cookTime, button);
-            if (newTime.ToString().Length <= 4 && seen.Add(newTime))
+            if ($"{newTime}".Length <= 4 && seen.Add(newTime))
                 Traverse(newTime, buttons, seen);
         }
     }
