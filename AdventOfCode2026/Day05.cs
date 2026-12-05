@@ -12,8 +12,7 @@ public class Day05 : IDay
     };
     public Dictionary<string, string> UnitTestsP2 { get; } = new()
     {
-        { "TestInput1", "ExpectedOutput1" },
-        { "TestInput2", "ExpectedOutput2" }
+        { "[9] [*9] [/2] [1->9] [oct] [bksp]", "35332647" },
     };
 
     static long PressButton(long cookTime, string button)
@@ -43,7 +42,6 @@ public class Day05 : IDay
 
     public string SolvePart1(string input)
     {
-
         HashSet<long> cookTimes = [];
         string[] microwave = input.Split(' ');
         foreach (string[] buttons in microwave.Multichoose(3).SelectMany(b => b.Permute()))
@@ -59,8 +57,22 @@ public class Day05 : IDay
         return $"{cookTimes.Sum()}";
     }
 
+    static void Traverse(long cookTime, string[] buttons, HashSet<long> seen)
+    {
+        foreach (var button in buttons)
+        {
+            long newTime = PressButton(cookTime, button);
+            if (newTime.ToString().Length <= 4 && seen.Add(newTime))
+                Traverse(newTime, buttons, seen);
+        }
+    }
+
     public string SolvePart2(string input)
     {
-        return $"{string.Empty}";
+        string[] buttons = input.Split(' ');
+
+        HashSet<long> cookTimes = [];
+        Traverse(0, buttons, cookTimes);
+        return $"{cookTimes.Sum()}";
     }
 }
