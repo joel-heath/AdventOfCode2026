@@ -10,14 +10,14 @@ public class Day02 : IDay
         { "obbvb", "16" },
         { "roygbv", "11" },
         { "vbgyor", "30" },
-        { "vvvvvv", "35" }
+        { "vvvvvv", "35" },
     };
     public Dictionary<string, string> UnitTestsP2 { get; } = new()
     {
         { "rybryb", "32" },
         { "vrvbvg", "33" },
         { "groovyyoyo", "55" },
-        { "roygbvroygbvroygbv", "103" }
+        { "roygbvroygbvroygbv", "103" },
     };
 
     static readonly char[] colors = "roygbv".ToCharArray();
