@@ -16,7 +16,7 @@ public class Day06 : IDay
         { "TestInput2", "ExpectedOutput2" }
     };
 
-    private Point[] dneighbours = [(1, 0), (0, 1), (-1, 0), (0, -1)];
+    private readonly Point[] dneighbours = [(1, 0), (0, 1), (-1, 0), (0, -1)];
 
     public string SolvePart1(string input)
     {
@@ -77,29 +77,29 @@ public class Day06 : IDay
             }
         }
 
-        DrawGrid(grid);
+        //DrawGrid(grid);
 
         // Fill in middle
         for (long x = grid.MinX + 1; x < grid.MaxX; x++)
         {
             for (long y = grid.MinY + 1; y < grid.MaxY; y++)
             {
-                // Look at light above
-                long parent = grid[x, y - 1];
+                // Look at light to the left
+                long parent = grid[x - 1, y];
 
                 // we are the only remaining connection to it
                 grid[x, y] = connections[parent].First(c => !grid.Contains(c)); // inneficient, check neighbours instead
             }
         }
 
-        DrawGrid(grid);
+        // DrawGrid(grid);
 
         return $"{grid[grid.MinX + grid.Width / 2, grid.MinY + grid.Height / 2]}";
     }
 
-    private static void DrawGrid(InfiniteGrid<long> grid)
+    private static void DrawGrid(InfiniteGrid<long> grid, int pad=4)
     {
-        Console.WriteLine();
+        Console.Clear();
         Console.WriteLine($"Width: {grid.Width}");
         Console.WriteLine($"Height: {grid.Height}");
         Console.WriteLine();
@@ -109,9 +109,9 @@ public class Day06 : IDay
             for (long x = grid.MinX; x <= grid.MaxX; x++)
             {
                 if (grid.TryGetValue((x, y), out long n))
-                    Console.Write(n);
+                    Console.Write($"{n}".PadRight(pad, '-'));
                 else
-                    Console.Write(' ');
+                    Console.Write(new string(' ', pad));
 
                 if (x != grid.MaxX)
                     Console.Write("--");
@@ -119,7 +119,7 @@ public class Day06 : IDay
             }
             Console.WriteLine();
             if (y != grid.MaxY)
-                Console.WriteLine(string.Concat(Enumerable.Repeat("|  ", (int)grid.Width + 1)));
+                Console.WriteLine(string.Concat(Enumerable.Repeat($"{new string(' ', (pad - 1) /  2)}|  {new string(' ', pad / 2)}", (int)grid.Width + 1)));
         }
         Console.WriteLine();
         Console.ReadKey();
