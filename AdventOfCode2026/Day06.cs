@@ -1,6 +1,5 @@
 using AdventOfCode2026.Utilities;
 using System.Data;
-using System.Threading.Tasks.Dataflow;
 
 namespace AdventOfCode2026;
 
@@ -17,11 +16,11 @@ public class Day06 : IDay
         { "TestInput2", "ExpectedOutput2" }
     };
 
-    private Point[] dneighbours = [(1, 0), (1, 1), (-1, 0), (0, -1)];
+    private Point[] dneighbours = [(1, 0), (0, 1), (-1, 0), (0, -1)];
 
     public string SolvePart1(string input)
     {
-        Dictionary<long, HashSet<long>> connections =
+        Dictionary<long, HashSet<long>> connsInProgress =
             input.Split(Environment.NewLine)
                 .Select(line => line.Split('-'))
                 .ToDictionary(
@@ -31,83 +30,99 @@ public class Day06 : IDay
                         .Select(long.Parse)
                         .ToHashSet());
 
-        (long, HashSet<long>)[] frozenConns = [.. connections.Select(kvp => (kvp.Key, kvp.Value))];
+        (long, HashSet<long>)[] frozenConns = [.. connsInProgress.Select(kvp => (kvp.Key, kvp.Value))];
         foreach (var (a, aConns) in frozenConns)
         {
             foreach (var b in aConns)
             {
-                if (connections.TryGetValue(b, out var bConns))
+                if (connsInProgress.TryGetValue(b, out var bConns))
                     bConns.Add(a);
                 else
-                    connections.Add(b, [a]);
+                    connsInProgress.Add(b, [a]);
             }
         }
+
+        Dictionary<long, List<long>> connections = connsInProgress.ToDictionary(kvp => kvp.Key, kvp => new List<long>(kvp.Value));
+
 
         // foreach (var (light, conns) in connections)
         //    Console.WriteLine($"{light}: {string.Join(',', conns)}");
 
         InfiniteGrid<long> grid = new();
-        grid[0, 0] = connections.Keys.First();
-        var remaining = new Queue<long>(connection.Keys);
-        while (remaining.TryDequeue(out long light))
+
+        // Fill in edges
+        long prev = -1;
+        long curr = connections.First(l => l.Value.Count == 2).Key;
+        Point currPos = (0, 0);
+        grid[0, 0] = curr;
+        foreach (var dir in dneighbours)
         {
-            HashSet<long> conns = [..connections[light]];
-
-            Console.WriteLine($"{light}: {string.Join(',', conns)}");
-            if (grid.TryGetPoint(light, out Point pos))
+            while (true)
             {
-                (Point p, long? l)[] neighbours = [..
-                    dneighbours.Select(d => pos + d)
-                        .Select<Point, (Point, long?)>(n => (n, grid.TryGetValue(n, out long l) ? l : null))
-                ];
+                currPos += dir;
+                List<long> neighbours = connections[curr];
+                // we need to find the neighbour that is NOT the previous one
+                // AND that has only 3 connections (still on the edge, the internal one has 4)
+                long next = neighbours
+                    .Where(n => n != prev)
+                    .First(n => connections[n].Count <= 3);
 
-                foreach (var (p, maybeLight) in neighbours)
-                {
-                    if (maybeLight.HasValue)
-                    {
-                        var l = maybeLight.Value;
-                        conns.Remove(l);
-                    }
-                    else if (conns.Count > 0)
-                    {
-                        var c = conns.First();
-                        conns.Remove(c);
-                        grid[p] = c;
-                    }
-                }
+                grid[currPos] = next;
+                prev = curr;
+                curr = next;
+
+                // we reached the next corner
+                if (connections[curr].Count == 2)
+                    break;
             }
-            else
-                remaining.Enqueue(light);
         }
 
-        // ====
+        DrawGrid(grid);
+
+        // Fill in middle
+        for (long x = grid.MinX + 1; x < grid.MaxX; x++)
+        {
+            for (long y = grid.MinY + 1; y < grid.MaxY; y++)
+            {
+                // Look at light above
+                long parent = grid[x, y - 1];
+
+                // we are the only remaining connection to it
+                grid[x, y] = connections[parent].First(c => !grid.Contains(c)); // inneficient, check neighbours instead
+            }
+        }
+
+        DrawGrid(grid);
+
+        return $"{grid[grid.MinX + grid.Width / 2, grid.MinY + grid.Height / 2]}";
+    }
+
+    private static void DrawGrid(InfiniteGrid<long> grid)
+    {
         Console.WriteLine();
         Console.WriteLine($"Width: {grid.Width}");
         Console.WriteLine($"Height: {grid.Height}");
         Console.WriteLine();
 
-        for (long y = grid.MinY; y < grid.MaxY; y++)
+        for (long y = grid.MinY; y <= grid.MaxY; y++)
         {
-            for (long x = grid.MinX; x < grid.MaxX; x++)
+            for (long x = grid.MinX; x <= grid.MaxX; x++)
             {
                 if (grid.TryGetValue((x, y), out long n))
                     Console.Write(n);
                 else
                     Console.Write(' ');
 
-                if (x != grid.MaxX - 1)
+                if (x != grid.MaxX)
                     Console.Write("--");
 
             }
             Console.WriteLine();
-            Console.WriteLine(string.Concat(Enumerable.Repeat("|  ", (int)grid.Width)));
+            if (y != grid.MaxY)
+                Console.WriteLine(string.Concat(Enumerable.Repeat("|  ", (int)grid.Width + 1)));
         }
-        
         Console.WriteLine();
         Console.ReadKey();
-        // ===
-
-        return $"{grid[grid.MinX + grid.Width / 2, grid.MinY + grid.Height / 2]}";
     }
 
     public string SolvePart2(string input)
