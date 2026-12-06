@@ -12,15 +12,14 @@ public class Day06 : IDay
     };
     public Dictionary<string, string> UnitTestsP2 { get; } = new()
     {
-        { "TestInput1", "ExpectedOutput1" },
-        { "TestInput2", "ExpectedOutput2" }
+        { "7-8\r\n6-9,8\r\n1-4,6\r\n5-7,6,2\r\n9-2,4\r\n3-1\r\n8-3", "12,22" },
     };
 
     private readonly Point[] dneighbours = [(1, 0), (0, 1), (-1, 0), (0, -1)];
 
-    public string SolvePart1(string input)
+    private static Dictionary<long, List<long>> CalculateConnections(string input)
     {
-        Dictionary<long, HashSet<long>> connsInProgress =
+        Dictionary<long, HashSet<long>> connections =
             input.Split(Environment.NewLine)
                 .Select(line => line.Split('-'))
                 .ToDictionary(
@@ -30,24 +29,23 @@ public class Day06 : IDay
                         .Select(long.Parse)
                         .ToHashSet());
 
-        (long, HashSet<long>)[] frozenConns = [.. connsInProgress.Select(kvp => (kvp.Key, kvp.Value))];
+        (long, HashSet<long>)[] frozenConns = [.. connections.Select(kvp => (kvp.Key, kvp.Value))];
         foreach (var (a, aConns) in frozenConns)
         {
             foreach (var b in aConns)
             {
-                if (connsInProgress.TryGetValue(b, out var bConns))
+                if (connections.TryGetValue(b, out var bConns))
                     bConns.Add(a);
                 else
-                    connsInProgress.Add(b, [a]);
+                    connections.Add(b, [a]);
             }
         }
 
-        Dictionary<long, List<long>> connections = connsInProgress.ToDictionary(kvp => kvp.Key, kvp => new List<long>(kvp.Value));
+        return connections.ToDictionary(kvp => kvp.Key, kvp => new List<long>(kvp.Value));
+    }
 
-
-        // foreach (var (light, conns) in connections)
-        //    Console.WriteLine($"{light}: {string.Join(',', conns)}");
-
+    private InfiniteGrid<long> CreateGrid(Dictionary<long, List<long>> connections)
+    {
         InfiniteGrid<long> grid = new();
 
         // Fill in edges
@@ -77,8 +75,6 @@ public class Day06 : IDay
             }
         }
 
-        //DrawGrid(grid);
-
         // Fill in middle
         for (long x = grid.MinX + 1; x < grid.MaxX; x++)
         {
@@ -92,41 +88,50 @@ public class Day06 : IDay
             }
         }
 
-        // DrawGrid(grid);
+        return grid;
+    }
+
+    public string SolvePart1(string input)
+    {
+        Dictionary<long, List<long>> connections = CalculateConnections(input);
+        InfiniteGrid<long> grid = CreateGrid(connections);
 
         return $"{grid[grid.MinX + grid.Width / 2, grid.MinY + grid.Height / 2]}";
     }
 
-    private static void DrawGrid(InfiniteGrid<long> grid, int pad=4)
-    {
-        Console.Clear();
-        Console.WriteLine($"Width: {grid.Width}");
-        Console.WriteLine($"Height: {grid.Height}");
-        Console.WriteLine();
-
-        for (long y = grid.MinY; y <= grid.MaxY; y++)
-        {
-            for (long x = grid.MinX; x <= grid.MaxX; x++)
-            {
-                if (grid.TryGetValue((x, y), out long n))
-                    Console.Write($"{n}".PadRight(pad, '-'));
-                else
-                    Console.Write(new string(' ', pad));
-
-                if (x != grid.MaxX)
-                    Console.Write("--");
-
-            }
-            Console.WriteLine();
-            if (y != grid.MaxY)
-                Console.WriteLine(string.Concat(Enumerable.Repeat($"{new string(' ', (pad - 1) /  2)}|  {new string(' ', pad / 2)}", (int)grid.Width + 1)));
-        }
-        Console.WriteLine();
-        Console.ReadKey();
-    }
-
     public string SolvePart2(string input)
     {
-        return $"{string.Empty}";
+        Dictionary<long, List<long>> connections = CalculateConnections(input);
+        InfiniteGrid<long> grid = CreateGrid(connections);
+
+        (long id, Point correct1, Point correct2, Point correct3) = 
+            UnitTestsP2.ContainsKey(input)
+                ? (7, (11, 20), (10, 22), (12, 20))
+                : (2026, (47, 30), (29, 59), (56, 35));
+
+        grid.Translate(correct1 - grid.PointOf(1));
+        for (int i = 0; i < 4; i++)
+        {
+            grid.RotateAbout(correct1);
+            if (grid.PointOf(2) == correct2 && grid.PointOf(3) == correct3)
+            {
+                var pos = grid.PointOf(id);
+                return $"{pos.X},{pos.Y}";
+            }
+        }
+
+        grid.Transpose();
+        grid.Translate(correct1 - grid.PointOf(1));
+        for (int i = 0; i < 4; i++)
+        {
+            grid.RotateAbout(correct1);
+            if (grid.PointOf(2) == correct2 && grid.PointOf(3) == correct3)
+            {
+                var pos = grid.PointOf(id);
+                return $"{pos.X},{pos.Y}";
+            }
+        }
+
+        return "Correct orientation and position not found";
     }
 }

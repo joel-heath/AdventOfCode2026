@@ -30,7 +30,7 @@ Here you can easily navigate each days code and read about how well I think I di
 | [3](AdventOfCode2026/Day03.cs) | 🟢 | Today's gave me a chance to improve the efficiency of my Combinatorics class (which I made while taking a Maths module two years ago, and no longer remember how any of it works. Copilot was keen to have a hand in it and now I REALLY don't understand why any of it works. |
 | [4](AdventOfCode2026/Day04.cs) | 🟩 | I got a chance to use C# 15's new labeled break and continue which is so nice to have. I tried probably 3 wholly different approaches including Regexes and was considering some sort of state-space search but thankfully the right approach finally clicked: consider every prefix of the barcode, then greedily assign values to the illegible colours, it's actually pretty simple! |
 | [5](AdventOfCode2026/Day05.cs) | 🟩 | I got ANOTHER chance to use niche modern C# features, this time list patterns within a switch expression from C# 11, reminds me of how we used to pattern match over linked lists in Haskell. |
-| [6](AdventOfCode2026/Day06.cs) | ⚫ |  |
+| [6](AdventOfCode2026/Day06.cs) | 🟨 | Really not the cleanest code but I do believe the 'correct' method. My approach was to begin at a corner, crawl around the sides, then fill in the middle left-to-right. For Part 2 I just rotated and transposed until lights 2 and 3 lined up, there's definitely a smarter Mathsy solution. |
 | [7](AdventOfCode2026/Day07.cs) | ⚫ |  |
 | [8](AdventOfCode2026/Day08.cs) | ⚫ |  |
 | [9](AdventOfCode2026/Day09.cs) | ⚫ |  |

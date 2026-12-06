@@ -1,10 +1,12 @@
-﻿using System.Diagnostics.CodeAnalysis;
+﻿using System.Collections;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.RegularExpressions;
 
 namespace AdventOfCode2026.Utilities;
 
-internal class InfiniteGrid<T>
+internal class InfiniteGrid<T> : IEnumerable<(Point P, T T)>
 {
-    private readonly Dictionary<Point, T> points;
+    private Dictionary<Point, T> points;
 
     public long MinX { get; private set; }
     public long MaxX { get; private set; }
@@ -44,20 +46,60 @@ internal class InfiniteGrid<T>
     public bool TryGetValue(Point p, [MaybeNullWhen(false)] out T value)
         => points.TryGetValue(p, out value);
 
-    public bool TryGetPoint(T value, [MaybeNullWhen(false)] out Point key)
+    public bool TryGetPoint(T value, [MaybeNullWhen(false)] out Point point)
     {
-        foreach (var (k, v) in points)
+        foreach (var (p, t) in points)
         {
-            if (EqualityComparer<T>.Default.Equals(v, value))
+            if (EqualityComparer<T>.Default.Equals(t, value))
             {
-                key = k;
+                point = p;
                 return true;
             }
         }
 
-        key = default;
+        point = default;
         return false;
     }
+
+    public Point PointOf(T value)
+    {
+        if (TryGetPoint(value, out var point))
+            return point;
+
+        throw new ArgumentException("Value not found");
+
+    }
+
+    public IEnumerator<(Point, T)> GetEnumerator()
+    {
+        foreach (var (p, t) in points)
+            yield return (p, t);
+    }
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    public void Translate(Point delta)
+        => points = points.ToDictionary(kvp => kvp.Key + delta, kvp => kvp.Value);
+
+    public void Rotate()
+        => points = points.ToDictionary(kvp => new Point(-kvp.Key.Y, kvp.Key.X), kvp => kvp.Value);
+
+    public void RotateAbout(Point center)
+    {
+        Translate(-center);
+        Rotate();
+        Translate(center);
+    }
+
+    public void Transpose()
+        => points = points.ToDictionary(kvp => new Point(kvp.Key.Y, kvp.Key.X), kvp => kvp.Value);
+
+
+    public void RotateClockwise()
+        => points = points.ToDictionary(kvp => new Point(kvp.Key.Y, -kvp.Key.X), kvp => kvp.Value);
+
+    public void Rotate180()
+        => points = points.ToDictionary(kvp => new Point(-kvp.Key.X, -kvp.Key.Y), kvp => kvp.Value);
 
     public InfiniteGrid()
     {
