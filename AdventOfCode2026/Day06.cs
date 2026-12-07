@@ -109,10 +109,10 @@ public class Day06 : IDay
                 ? (7, (11, 20), (10, 22), (12, 20))
                 : (2026, (47, 30), (29, 59), (56, 35));
 
-        grid.Translate(correct1 - grid.PointOf(1));
+        grid = grid.Translate(correct1 - grid.PointOf(1));
         for (int i = 0; i < 4; i++)
         {
-            grid.RotateAbout(correct1);
+            grid = grid.RotateAbout(correct1);
             if (grid.PointOf(2) == correct2 && grid.PointOf(3) == correct3)
             {
                 var pos = grid.PointOf(id);
@@ -120,11 +120,11 @@ public class Day06 : IDay
             }
         }
 
-        grid.Transpose();
-        grid.Translate(correct1 - grid.PointOf(1));
+        grid = grid.Transpose();
+        grid = grid.Translate(correct1 - grid.PointOf(1));
         for (int i = 0; i < 4; i++)
         {
-            grid.RotateAbout(correct1);
+            grid = grid.RotateAbout(correct1);
             if (grid.PointOf(2) == correct2 && grid.PointOf(3) == correct3)
             {
                 var pos = grid.PointOf(id);

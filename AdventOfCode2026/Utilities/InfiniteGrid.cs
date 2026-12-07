@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace AdventOfCode2026.Utilities;
 
-internal class InfiniteGrid<T> : IEnumerable<(Point P, T T)>
+public class InfiniteGrid<T> : IEnumerable<(Point P, T T)>
 {
     private Dictionary<Point, T> points;
 
@@ -78,29 +78,6 @@ internal class InfiniteGrid<T> : IEnumerable<(Point P, T T)>
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    public void Translate(Point delta)
-        => points = points.ToDictionary(kvp => kvp.Key + delta, kvp => kvp.Value);
-
-    public void Rotate()
-        => points = points.ToDictionary(kvp => new Point(-kvp.Key.Y, kvp.Key.X), kvp => kvp.Value);
-
-    public void RotateAbout(Point center)
-    {
-        Translate(-center);
-        Rotate();
-        Translate(center);
-    }
-
-    public void Transpose()
-        => points = points.ToDictionary(kvp => new Point(kvp.Key.Y, kvp.Key.X), kvp => kvp.Value);
-
-
-    public void RotateClockwise()
-        => points = points.ToDictionary(kvp => new Point(kvp.Key.Y, -kvp.Key.X), kvp => kvp.Value);
-
-    public void Rotate180()
-        => points = points.ToDictionary(kvp => new Point(-kvp.Key.X, -kvp.Key.Y), kvp => kvp.Value);
-
     public InfiniteGrid()
     {
         points = [];
@@ -115,9 +92,123 @@ internal class InfiniteGrid<T> : IEnumerable<(Point P, T T)>
         foreach (var (p, t) in points)
         {
             this.points.Add(p, t);
+            if (p.X > MaxX) MaxX = p.X;
+            if (p.X < MinX) MinX = p.X;
+            if (p.Y > MaxY) MaxY = p.Y;
+            if (p.Y < MinY) MinY = p.Y;
         }
     }
 
+    public InfiniteGrid(IEnumerable<(T t, Point p)> points)
+        : this(points.Select(p => (p.p, p.t))) { }
+
     public InfiniteGrid(Dictionary<Point, T> points)
         : this(points.Select(kvp => (kvp.Key, kvp.Value))) { }
+
+    public InfiniteGrid(Dictionary<T, Point> points)
+        : this(points.Select(kvp => (kvp.Value, kvp.Key))) { }
+
+    public void Render()
+    {
+        Console.WriteLine();
+        Console.WriteLine($"Width: {Width}");
+        Console.WriteLine($"Height: {Height}");
+        Console.WriteLine();
+
+        int xWidth = points.Values.Select(v => v is null ? "null" : v.ToString()).Max(s => s is null ? 4 : s.Length) + 1;
+
+        for (long y = MinY; y <= MaxY; y++)
+        {
+            for (long x = MinX; x <= MaxX; x++)
+            {
+                if (TryGetValue((x, y), out T? label))
+                {
+                    var rendered = label?.ToString() ?? "null";
+                    Console.Write(rendered.PadRight(xWidth));
+                }
+                else
+                    Console.Write(new string(' ', xWidth));
+            }
+            Console.WriteLine();
+        }
+        Console.WriteLine();
+        Console.ReadKey();
+    }
+}
+
+public static class GridExtensionMethods
+{
+    public static InfiniteGrid<T> Translate<T>(this InfiniteGrid<T> grid, Point delta)
+        => new(grid.Select(p => (p.P + delta, p.T)));
+
+    public static InfiniteGrid<T> Rotate<T>(this InfiniteGrid<T> grid)
+        => new(grid.Select(p => (new Point(-p.P.Y, p.P.X), p.T)));
+
+    public static InfiniteGrid<T> RotateClockwise<T>(this InfiniteGrid<T> grid)
+        => new(grid.Select(p => (new Point(p.P.Y, -p.P.X), p.T)));
+
+    public static InfiniteGrid<T> Rotate180<T>(this InfiniteGrid<T> grid)
+        => new(grid.Select(p => (new Point(-p.P.X, -p.P.Y), p.T)));
+
+    public static InfiniteGrid<T> RotateAbout<T>(this InfiniteGrid<T> grid, Point center)
+        => grid.Translate(-center).Rotate().Translate(center);
+
+    public static InfiniteGrid<T> Transpose<T>(this InfiniteGrid<T> grid)
+        => new(grid.Select(p => (new Point(p.P.Y, p.P.X), p.T)));
+
+    public static InfiniteGrid<T> Scale<T>(this InfiniteGrid<T> grid, long scaleFactor)
+        => new(grid.Select(p => (p.P * scaleFactor, p.T)));
+
+    public static InfiniteGrid<T> ScaleReciprocal<T>(this InfiniteGrid<T> grid, long scaleFactor)
+        => new(grid.Select(p => (p.P / scaleFactor, p.T)));
+
+    public static InfiniteGrid<T> ScaleAbout<T>(this InfiniteGrid<T> grid, long scaleFactor, Point center)
+        => grid.Translate(-center).Scale(scaleFactor).Translate(center);
+
+    public static InfiniteGrid<T> ScaleAboutReciprocal<T>(this InfiniteGrid<T> grid, long scaleFactor, Point center)
+        => grid.Translate(-center).ScaleReciprocal(scaleFactor).Translate(center);
+
+    public static InfiniteGrid<T> ScaleX<T>(this InfiniteGrid<T> grid, long scaleFactor)
+        => new(grid.Select(p => (new Point(p.P.X * scaleFactor, p.P.Y), p.T)));
+
+    public static InfiniteGrid<T> ScaleY<T>(this InfiniteGrid<T> grid, long scaleFactor)
+        => new(grid.Select(p => (new Point(p.P.X, p.P.Y * scaleFactor), p.T)));
+
+    public static InfiniteGrid<T> ScaleXReciprocal<T>(this InfiniteGrid<T> grid, long scaleFactor)
+        => new(grid.Select(p => (new Point(p.P.X / scaleFactor, p.P.Y), p.T)));
+
+    public static InfiniteGrid<T> ScaleYReciprocal<T>(this InfiniteGrid<T> grid, long scaleFactor)
+        => new(grid.Select(p => (new Point(p.P.X, p.P.Y / scaleFactor), p.T)));
+
+    /// <summary>
+    /// Shrinks the grid as much as possible, placing the top left corner at (0,0)
+    /// Suitable for rendering
+    /// Shrinks X and Y independently meaning co-axis scale not preserved
+    /// </summary>
+    public static InfiniteGrid<T> ShrinkIndependently<T>(this InfiniteGrid<T> grid)
+    {
+        var translated = grid.Translate((-grid.MinX, -grid.MinY)); // top left corner at 0,0
+
+        List<Point> deltas = [.. translated.Select(p => p.P).Choose(2).Select(pair => pair.ToList()).Select(pair => pair[1] - pair[0])];
+
+        long xHCF = Utils.GCF(deltas.Select(d => d.X));
+        long yHCF = Utils.GCF(deltas.Select(d => d.X));
+
+        return translated.ScaleXReciprocal(xHCF).ScaleYReciprocal(xHCF);
+    }
+
+    /// <summary>
+    /// Shrinks the grid to scale as much as possible, placing the top left corner at (0,0)
+    /// Suitable for rendering
+    /// </summary>
+    public static InfiniteGrid<T> Shrink<T>(this InfiniteGrid<T> grid)
+    {
+        var translated = grid.Translate((-grid.MinX, -grid.MinY)); // top left corner at 0,0
+
+        List<Point> deltas = [.. translated.Select(p => p.P).Choose(2).Select(pair => pair.ToList()).Select(pair => pair[1] - pair[0])];
+
+        long hcf = Utils.GCF(deltas.SelectMany(d => new List<long>() { d.X, d.Y }));
+
+        return translated.ScaleReciprocal(hcf);
+    }
 }

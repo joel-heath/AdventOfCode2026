@@ -12,11 +12,7 @@ public class Day07 : IDay
     {
         { "A is at 10606,13707\r\nB is +17,-161 from A\r\nC is -91,+60 from D\r\nE is at 10379,13888\r\nG is +0,-0 from H\r\nSHOVEL is between F and C\r\nF is at 9960,13817\r\nD is between E and B", "10185,13797" },
     };
-    public Dictionary<string, string> UnitTestsP2 { get; } = new()
-    {
-        { "TestInput1", "ExpectedOutput1" },
-        { "TestInput2", "ExpectedOutput2" }
-    };
+    public Dictionary<string, string> UnitTestsP2 { get; } = [];
 
     public record IsAt(string Label, Point Location) { public override string ToString() => $"{Label} is at {Location:C}"; }
     public record IsFrom(string Label, Point Delta, string From) { public override string ToString() => $"{Label} is {Delta:C} from {From}"; }
@@ -55,8 +51,20 @@ public class Day07 : IDay
     {
         Dictionary<string, Point> locations = [];
         Queue<Instruction> queue = new(input.Lines().Select(ParseInstruction));
-        while (!locations.ContainsKey("SHOVEL") && queue.TryDequeue(out Instruction instruction))
+
+        int queueCount = queue.Count;
+        int loopCount = 0;
+        while (queue.TryDequeue(out Instruction instruction))
         {
+            loopCount++;
+            if (queue.Count < queueCount)
+            {
+                loopCount = 0;
+                queueCount = queue.Count;
+            }
+            else if (loopCount > queueCount)
+                break;
+
             switch (instruction)
             {
                 case IsAt isAt:
@@ -88,6 +96,52 @@ public class Day07 : IDay
 
     public string SolvePart2(string input)
     {
-        return $"{string.Empty}";
+        Dictionary<string, Point> locations = [];
+        Queue<Instruction> queue = new(input.Lines().Select(ParseInstruction));
+
+        int queueCount = queue.Count;
+        int loopCount = 0;
+        while (queue.TryDequeue(out Instruction instruction))
+        {
+            loopCount++;
+            if (queue.Count < queueCount)
+            {
+                loopCount = 0;
+                queueCount = queue.Count;
+            }
+            else if (loopCount > queueCount)
+                break;
+
+            switch (instruction)
+            {
+                case IsAt isAt:
+                    locations[isAt.Label] = isAt.Location;
+                    break;
+
+                case IsFrom isFrom:
+                    if (locations.TryGetValue(isFrom.From, out Point fromLocation))
+                        locations[isFrom.Label] = fromLocation + isFrom.Delta;
+                    else
+                        queue.Enqueue(instruction);
+
+                    break;
+
+                case IsBetween isBetween:
+                    if (locations.TryGetValue(isBetween.Between1, out Point location1)
+                        && locations.TryGetValue(isBetween.Between2, out Point location2))
+                        locations[isBetween.Label] = (location1 + location2) / 2;
+                    else
+                        queue.Enqueue(instruction);
+                    break;
+            }
+            // Console.WriteLine(instruction);
+            // Console.ReadKey(intercept: false);
+        }
+
+        // shrink the map then render
+        var grid = new InfiniteGrid<string>(locations).ShrinkIndependently();
+        grid.Render();
+
+        return "Look at map";
     }
 }
