@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using System.Diagnostics.CodeAnalysis;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace AdventOfCode2026.Utilities;
@@ -133,6 +134,35 @@ public class InfiniteGrid<T> : IEnumerable<(Point P, T T)>
         }
         Console.WriteLine();
         Console.ReadKey();
+    }
+
+    public void RenderToFile(string path)
+    {
+        StringBuilder output = new();
+        output.AppendLine();
+        output.AppendLine($"Width: {Width}");
+        output.AppendLine($"Height: {Height}");
+        output.AppendLine();
+
+        int xWidth = points.Values.Select(v => v is null ? "null" : v.ToString()).Max(s => s is null ? 4 : s.Length) + 1;
+
+        for (long y = MinY; y <= MaxY; y++)
+        {
+            for (long x = MinX; x <= MaxX; x++)
+            {
+                if (TryGetValue((x, y), out T? label))
+                {
+                    var rendered = label?.ToString() ?? "null";
+                    output.Append(rendered.PadRight(xWidth));
+                }
+                else
+                    output.Append(' ', xWidth);
+            }
+            output.AppendLine();
+        }
+        output.AppendLine();
+
+        File.WriteAllText(path, output.ToString());
     }
 }
 

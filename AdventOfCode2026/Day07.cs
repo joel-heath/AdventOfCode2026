@@ -138,10 +138,9 @@ public class Day07 : IDay
             // Console.ReadKey(intercept: false);
         }
 
-        // shrink the map then render
-        var grid = new InfiniteGrid<char>(locations.Select(kvp => (kvp.Value, '#'))).ShrinkUnevenly();
-        grid.Render();
+        // find locations["X"]
+        // probabably a cyclical relationship of betweens or something
 
-        return "Look at map";
+        return "no idea";
     }
 }
