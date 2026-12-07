@@ -18,11 +18,11 @@ public class Day07 : IDay
         { "TestInput2", "ExpectedOutput2" }
     };
 
-    public record IsAt(string Label, Point Location);
-    public record IsFrom(string Label, Point Delta, string From);
-    public record IsBetween(string Label, string Between1, string Between2);
+    public record IsAt(string Label, Point Location) { public override string ToString() => $"{Label} is at {Location:C}"; }
+    public record IsFrom(string Label, Point Delta, string From) { public override string ToString() => $"{Label} is {Delta:C} from {From}"; }
+    public record IsBetween(string Label, string Between1, string Between2) { public override string ToString() => $"{Label} is between {Between1} and {Between2}"; }
 
-    public readonly union Instruction(IsAt, IsFrom, IsBetween);
+    public readonly union Instruction(IsAt, IsFrom, IsBetween) { public override string ToString() => Value?.ToString() ?? ""; }
 
     static Instruction ParseInstruction(string instruction)
     {
@@ -55,7 +55,7 @@ public class Day07 : IDay
     {
         Dictionary<string, Point> locations = [];
         Queue<Instruction> queue = new(input.Lines().Select(ParseInstruction));
-        while (queue.TryDequeue(out Instruction instruction))
+        while (!locations.ContainsKey("SHOVEL") && queue.TryDequeue(out Instruction instruction))
         {
             switch (instruction)
             {
@@ -79,6 +79,8 @@ public class Day07 : IDay
                         queue.Enqueue(instruction);
                     break;
             }
+            // Console.WriteLine(instruction);
+            // Console.ReadKey(intercept: false);
         }
 
         return $"{locations["SHOVEL"]:C}";
