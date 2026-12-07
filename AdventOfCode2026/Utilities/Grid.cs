@@ -277,7 +277,7 @@ public class Grid<T>(int x, int y)
     }
 }
 
-public struct Point(long x, long y)
+public struct Point(long x, long y) : IFormattable
 {
     public long X { get; set; } = x;
     public long Y { get; set; } = y;
@@ -301,7 +301,27 @@ public struct Point(long x, long y)
 
     public static implicit operator Point((long x, long y) coords) => new(coords.x, coords.y);
     //public static implicit operator (long X, long Y)(Point p) => (p.X, p.Y);
-    public override readonly string ToString() => $"({X}, {Y})";
+
+    public override readonly string ToString() => ToString(true, true);
+    public readonly string ToString(bool parentheses = true, bool spaceAfterComma = true)
+        => (parentheses ? "(" : "") +
+            $"{X}," +
+            (spaceAfterComma ? " " : "") +
+            $"{Y}" +
+            (parentheses ? ")" : "");
+
+    // [G] General, [NP] No Parentheses, [NS] No Space After Comma, [C] Compact
+    public readonly string ToString(string? format, IFormatProvider? formatProvider)
+        => format switch
+        {
+            null or "" or "G" => ToString(),
+            "NP" => ToString(parentheses: false),
+            "NS" => ToString(spaceAfterComma: false),
+            "C" => ToString(parentheses: false, spaceAfterComma: false),
+            _ => throw new FormatException($"Unknown format specifier: {format}")
+        };
+
+
     public readonly long[] ToArray() => [X, Y];
     public readonly void Deconstruct(out long x, out long y)
     {

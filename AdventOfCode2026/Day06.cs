@@ -128,7 +128,7 @@ public class Day06 : IDay
             if (grid.PointOf(2) == correct2 && grid.PointOf(3) == correct3)
             {
                 var pos = grid.PointOf(id);
-                return $"{pos.X},{pos.Y}";
+                return $"{pos:C}";
             }
         }
 
