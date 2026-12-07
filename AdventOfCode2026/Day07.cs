@@ -104,7 +104,6 @@ public class Day07 : IDay
 
         using Solver solver = Solver.CreateSolver("GLOP");
 
-        // add all variables, need a far for x and y of each point
         Dictionary<string, Variable> vars = instructions
             .SelectMany<Instruction, string>(i => i switch
             {
@@ -116,7 +115,6 @@ public class Day07 : IDay
             .SelectMany<string, string>(name => [$"{name}_X", $"{name}_Y"])
             .ToDictionary(name => name, name => solver.MakeNumVar(0, double.PositiveInfinity, name));
 
-        // add constraints
         foreach (var instruction in instructions)
         {
             switch (instruction)
@@ -127,55 +125,18 @@ public class Day07 : IDay
                     break;
 
                 case IsFrom isFrom:
-                    // Label = From + Delta
-                    // Label - From = Delta
-
-                    solver.Add(
-                        vars[$"{isFrom.Label}_X"]
-                        -
-                        vars[$"{isFrom.From}_X"]
-                        ==
-                        isFrom.Delta.X
-                        );
-                    solver.Add(
-                        vars[$"{isFrom.Label}_Y"]
-                        -
-                        vars[$"{isFrom.From}_Y"]
-                        ==
-                        isFrom.Delta.Y
-                        );
+                    solver.Add(vars[$"{isFrom.Label}_X"] - vars[$"{isFrom.From}_X"] == isFrom.Delta.X);
+                    solver.Add(vars[$"{isFrom.Label}_Y"] - vars[$"{isFrom.From}_Y"] == isFrom.Delta.Y);
                     break;
 
                 case IsBetween isBetween:
-                    // Label = (B1 + B2) / 2
-                    // Label = (1/2)B1 + (1/2)B2
-                    // Label - (1/2)B1 - (1/2)B2 = 0
-
-                    solver.Add(
-                        vars[$"{isBetween.Label}_X"]
-                        -
-                        0.5 * vars[$"{isBetween.Between1}_X"]
-                        -
-                        0.5 * vars[$"{isBetween.Between2}_X"]
-                        ==
-                        0
-                    );
-                    solver.Add(
-                        vars[$"{isBetween.Label}_Y"]
-                        -
-                        0.5 * vars[$"{isBetween.Between1}_Y"]
-                        -
-                        0.5 * vars[$"{isBetween.Between2}_Y"]
-                        ==
-                        0
-                    );
+                    solver.Add(vars[$"{isBetween.Label}_X"] - 0.5 * vars[$"{isBetween.Between1}_X"] - 0.5 * vars[$"{isBetween.Between2}_X"] == 0);
+                    solver.Add(vars[$"{isBetween.Label}_Y"] - 0.5 * vars[$"{isBetween.Between1}_Y"] - 0.5 * vars[$"{isBetween.Between2}_Y"] == 0);
                     break;
             }
         }
-
         
         solver.Solve();
-
-        return $"{vars["X_X"].SolutionValue()},{vars["X_Y"].SolutionValue()}";
+        return $"{(long)Math.Round(vars["X_X"].SolutionValue())},{(long)Math.Round(vars["X_Y"].SolutionValue())}";
     }
 }
