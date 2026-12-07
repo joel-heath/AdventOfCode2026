@@ -44,103 +44,60 @@ public class Day07 : IDay
         throw new ArgumentException("Failed to parse instruction", nameof(instruction));
     }
 
+    private static Dictionary<string, Point> FindCoordinates(string input)
+    {
+        Dictionary<string, Point> locations = [];
+        Queue<Instruction> queue = new(input.Lines().Select(ParseInstruction));
 
+        int queueCount = queue.Count;
+        int loopCount = 0;
+        while (queue.TryDequeue(out Instruction instruction))
+        {
+            loopCount++;
+            if (queue.Count < queueCount)
+            {
+                loopCount = 0;
+                queueCount = queue.Count;
+            }
+            else if (loopCount > queueCount)
+                break;
 
+            switch (instruction)
+            {
+                case IsAt isAt:
+                    locations[isAt.Label] = isAt.Location;
+                    break;
+
+                case IsFrom isFrom:
+                    if (locations.TryGetValue(isFrom.From, out Point fromLocation))
+                        locations[isFrom.Label] = fromLocation + isFrom.Delta;
+                    else
+                        queue.Enqueue(instruction);
+
+                    break;
+
+                case IsBetween isBetween:
+                    if (locations.TryGetValue(isBetween.Between1, out Point location1)
+                        && locations.TryGetValue(isBetween.Between2, out Point location2))
+                        locations[isBetween.Label] = (location1 + location2) / 2;
+                    else if (locations.TryGetValue(isBetween.Label, out Point label)
+                        && locations.TryGetValue(isBetween.Between1, out Point between1))
+                        locations[isBetween.Between2] = label + (label - between1);
+                    else if (locations.TryGetValue(isBetween.Label, out label)
+                        && locations.TryGetValue(isBetween.Between2, out Point between2))
+                        locations[isBetween.Between1] = label - (between2 - label);
+                    else
+                        queue.Enqueue(instruction);
+                    break;
+            }
+        }
+
+        return locations;
+    }
 
     public string SolvePart1(string input)
-    {
-        Dictionary<string, Point> locations = [];
-        Queue<Instruction> queue = new(input.Lines().Select(ParseInstruction));
-
-        int queueCount = queue.Count;
-        int loopCount = 0;
-        while (queue.TryDequeue(out Instruction instruction))
-        {
-            loopCount++;
-            if (queue.Count < queueCount)
-            {
-                loopCount = 0;
-                queueCount = queue.Count;
-            }
-            else if (loopCount > queueCount)
-                break;
-
-            switch (instruction)
-            {
-                case IsAt isAt:
-                    locations[isAt.Label] = isAt.Location;
-                    break;
-
-                case IsFrom isFrom:
-                    if (locations.TryGetValue(isFrom.From, out Point fromLocation))
-                        locations[isFrom.Label] = fromLocation + isFrom.Delta;
-                    else
-                        queue.Enqueue(instruction);
-
-                    break;
-
-                case IsBetween isBetween:
-                    if (locations.TryGetValue(isBetween.Between1, out Point location1)
-                        && locations.TryGetValue(isBetween.Between2, out Point location2))
-                        locations[isBetween.Label] = (location1 + location2) / 2;
-                    else
-                        queue.Enqueue(instruction);
-                    break;
-            }
-            // Console.WriteLine(instruction);
-            // Console.ReadKey(intercept: false);
-        }
-
-        return $"{locations["SHOVEL"]:C}";
-    }
+        => $"{FindCoordinates(input)["SHOVEL"]:C}";
 
     public string SolvePart2(string input)
-    {
-        Dictionary<string, Point> locations = [];
-        Queue<Instruction> queue = new(input.Lines().Select(ParseInstruction));
-
-        int queueCount = queue.Count;
-        int loopCount = 0;
-        while (queue.TryDequeue(out Instruction instruction))
-        {
-            loopCount++;
-            if (queue.Count < queueCount)
-            {
-                loopCount = 0;
-                queueCount = queue.Count;
-            }
-            else if (loopCount > queueCount)
-                break;
-
-            switch (instruction)
-            {
-                case IsAt isAt:
-                    locations[isAt.Label] = isAt.Location;
-                    break;
-
-                case IsFrom isFrom:
-                    if (locations.TryGetValue(isFrom.From, out Point fromLocation))
-                        locations[isFrom.Label] = fromLocation + isFrom.Delta;
-                    else
-                        queue.Enqueue(instruction);
-
-                    break;
-
-                case IsBetween isBetween:
-                    if (locations.TryGetValue(isBetween.Between1, out Point location1)
-                        && locations.TryGetValue(isBetween.Between2, out Point location2))
-                        locations[isBetween.Label] = (location1 + location2) / 2;
-                    else
-                        queue.Enqueue(instruction);
-                    break;
-            }
-            // Console.WriteLine(instruction);
-            // Console.ReadKey(intercept: false);
-        }
-
-        // find locations["X"]
-        // probabably a cyclical relationship of betweens or something
-
-        return "no idea";
-    }
+        => $"{FindCoordinates(input)["X"]:C}";
 }
