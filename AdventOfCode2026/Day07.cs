@@ -139,7 +139,7 @@ public class Day07 : IDay
         }
 
         // shrink the map then render
-        var grid = new InfiniteGrid<string>(locations).ShrinkIndependently();
+        var grid = new InfiniteGrid<char>(locations.Select(kvp => (kvp.Value, '#'))).ShrinkUnevenly();
         grid.Render();
 
         return "Look at map";

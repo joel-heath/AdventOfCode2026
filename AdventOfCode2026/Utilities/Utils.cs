@@ -118,9 +118,18 @@ public static partial class Utils
         while (true) yield return index++;
     }
 
-    public static long GCF(long a, long b) => Math.Abs(EnumerateForever().AggregateWhile((a, b), (acc, _) => (acc.b, acc.a % acc.b), acc => acc.b != 0).a);
-    public static long GCF(params long[] a) => a.Aggregate(GCF);
-    public static long GCF(IEnumerable<long> a) => a.Aggregate(GCF);
+    public static long GCF(long a, long b)
+    {
+        a = Math.Abs(a);
+        b = Math.Abs(b);
+
+        while (b != 0)
+            (a, b) = (b, a % b);
+
+        return a;
+    }
+    public static long GCF(params long[] a) => a.Length == 0 ? 0 : a.Aggregate(GCF);
+    public static long GCF(IEnumerable<long> a) => a.Aggregate(0L, GCF);
     public static long LCM(long a, long b) => a * b == 0 ? 0 : Math.Abs(a * b / GCF(a, b));
     public static long LCM(params long[] a) => a.Aggregate(LCM);
     public static long LCM(IEnumerable<long> a) => a.Aggregate(LCM);

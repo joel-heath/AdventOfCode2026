@@ -181,6 +181,21 @@ public static class GridExtensionMethods
         => new(grid.Select(p => (new Point(p.P.X, p.P.Y / scaleFactor), p.T)));
 
     /// <summary>
+    /// Shrinks the grid to scale as much as possible, placing the top left corner at (0,0)
+    /// Suitable for rendering
+    /// </summary>
+    public static InfiniteGrid<T> ShrinkEvenly<T>(this InfiniteGrid<T> grid)
+    {
+        var translated = grid.Translate((-grid.MinX, -grid.MinY)); // top left corner at 0,0
+
+        List<Point> deltas = [.. translated.Select(p => p.P).Choose(2).Select(pair => pair.ToList()).Select(pair => pair[1] - pair[0])];
+
+        long hcf = Utils.GCF(deltas.SelectMany(d => new List<long>() { d.X, d.Y }));
+
+        return translated.ScaleReciprocal(hcf);
+    }
+
+    /// <summary>
     /// Shrinks the grid as much as possible, placing the top left corner at (0,0)
     /// Suitable for rendering
     /// Shrinks X and Y independently meaning co-axis scale not preserved
@@ -192,23 +207,29 @@ public static class GridExtensionMethods
         List<Point> deltas = [.. translated.Select(p => p.P).Choose(2).Select(pair => pair.ToList()).Select(pair => pair[1] - pair[0])];
 
         long xHCF = Utils.GCF(deltas.Select(d => d.X));
-        long yHCF = Utils.GCF(deltas.Select(d => d.X));
+        long yHCF = Utils.GCF(deltas.Select(d => d.Y));
 
-        return translated.ScaleXReciprocal(xHCF).ScaleYReciprocal(xHCF);
+        return translated.ScaleXReciprocal(xHCF).ScaleYReciprocal(yHCF);
     }
 
     /// <summary>
-    /// Shrinks the grid to scale as much as possible, placing the top left corner at (0,0)
+    /// Shrinks the grid maximally, not to scale, placing the top left corner at (0,0)
     /// Suitable for rendering
     /// </summary>
-    public static InfiniteGrid<T> Shrink<T>(this InfiniteGrid<T> grid)
+    public static InfiniteGrid<T> ShrinkUnevenly<T>(this InfiniteGrid<T> grid)
     {
-        var translated = grid.Translate((-grid.MinX, -grid.MinY)); // top left corner at 0,0
+        var xRanks = grid.Select(point => point.P.X)
+            .Distinct()
+            .OrderBy(x => x)
+            .Select((x, index) => (x, index))
+            .ToDictionary(point => point.x, point => (long)point.index);
+        var yRanks = grid.Select(point => point.P.Y)
+            .Distinct()
+            .OrderBy(y => y)
+            .Select((y, index) => (y, index))
+            .ToDictionary(point => point.y, point => (long)point.index);
 
-        List<Point> deltas = [.. translated.Select(p => p.P).Choose(2).Select(pair => pair.ToList()).Select(pair => pair[1] - pair[0])];
-
-        long hcf = Utils.GCF(deltas.SelectMany(d => new List<long>() { d.X, d.Y }));
-
-        return translated.ScaleReciprocal(hcf);
+        return new InfiniteGrid<T>(grid.Select(point =>
+            (new Point(xRanks[point.P.X], yRanks[point.P.Y]), point.T)));
     }
 }
