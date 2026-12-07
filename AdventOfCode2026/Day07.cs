@@ -1,5 +1,5 @@
 using AdventOfCode2026.Utilities;
-using Microsoft.Extensions.FileSystemGlobbing.Internal;
+using Google.OrTools.LinearSolver;
 using System.Text.RegularExpressions;
 using static AdventOfCode2026.Day07;
 
@@ -99,5 +99,83 @@ public class Day07 : IDay
         => $"{FindCoordinates(input)["SHOVEL"]:C}";
 
     public string SolvePart2(string input)
-        => $"{FindCoordinates(input)["X"]:C}";
+    {
+        List<Instruction> instructions = [..input.Lines().Select(ParseInstruction)];
+
+        using Solver solver = Solver.CreateSolver("GLOP");
+
+        // add all variables, need a far for x and y of each point
+        Dictionary<string, Variable> vars = instructions
+            .SelectMany<Instruction, string>(i => i switch
+            {
+                IsAt isAt => [isAt.Label],
+                IsFrom isFrom => [isFrom.Label, isFrom.From],
+                IsBetween isBetween => [isBetween.Label, isBetween.Between1, isBetween.Between2]
+            })
+            .Distinct()
+            .SelectMany<string, string>(name => [$"{name}_X", $"{name}_Y"])
+            .ToDictionary(name => name, name => solver.MakeNumVar(0, double.PositiveInfinity, name));
+
+        // add constraints
+        foreach (var instruction in instructions)
+        {
+            switch (instruction)
+            {
+                case IsAt isAt:
+                    solver.Add(vars[$"{isAt.Label}_X"] == isAt.Location.X);
+                    solver.Add(vars[$"{isAt.Label}_Y"] == isAt.Location.Y);
+                    break;
+
+                case IsFrom isFrom:
+                    // Label = From + Delta
+                    // Label - From = Delta
+
+                    solver.Add(
+                        vars[$"{isFrom.Label}_X"]
+                        -
+                        vars[$"{isFrom.From}_X"]
+                        ==
+                        isFrom.Delta.X
+                        );
+                    solver.Add(
+                        vars[$"{isFrom.Label}_Y"]
+                        -
+                        vars[$"{isFrom.From}_Y"]
+                        ==
+                        isFrom.Delta.Y
+                        );
+                    break;
+
+                case IsBetween isBetween:
+                    // Label = (B1 + B2) / 2
+                    // Label = (1/2)B1 + (1/2)B2
+                    // Label - (1/2)B1 - (1/2)B2 = 0
+
+                    solver.Add(
+                        vars[$"{isBetween.Label}_X"]
+                        -
+                        0.5 * vars[$"{isBetween.Between1}_X"]
+                        -
+                        0.5 * vars[$"{isBetween.Between2}_X"]
+                        ==
+                        0
+                    );
+                    solver.Add(
+                        vars[$"{isBetween.Label}_Y"]
+                        -
+                        0.5 * vars[$"{isBetween.Between1}_Y"]
+                        -
+                        0.5 * vars[$"{isBetween.Between2}_Y"]
+                        ==
+                        0
+                    );
+                    break;
+            }
+        }
+
+        
+        solver.Solve();
+
+        return $"{vars["X_X"].SolutionValue()},{vars["X_Y"].SolutionValue()}";
+    }
 }
