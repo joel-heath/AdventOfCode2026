@@ -1,7 +1,6 @@
 using AdventOfCode2026.Utilities;
 using Google.OrTools.LinearSolver;
 using System.Text.RegularExpressions;
-using static AdventOfCode2026.Day07;
 
 namespace AdventOfCode2026;
 
@@ -80,9 +79,11 @@ public class Day07 : IDay
                     if (locations.TryGetValue(isBetween.Between1, out Point location1)
                         && locations.TryGetValue(isBetween.Between2, out Point location2))
                         locations[isBetween.Label] = (location1 + location2) / 2;
+
                     else if (locations.TryGetValue(isBetween.Label, out Point label)
                         && locations.TryGetValue(isBetween.Between1, out Point between1))
                         locations[isBetween.Between2] = label + (label - between1);
+
                     else if (locations.TryGetValue(isBetween.Label, out label)
                         && locations.TryGetValue(isBetween.Between2, out Point between2))
                         locations[isBetween.Between1] = label - (between2 - label);

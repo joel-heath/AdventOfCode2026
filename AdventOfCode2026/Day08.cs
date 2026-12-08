@@ -9,31 +9,40 @@ public class Day08 : IDay
     {
         { "Seed: abcde\r\nPassword start: 60\r\nPassword length: 8", "dceacbed" },
     };
-    public Dictionary<string, string> UnitTestsP2 { get; } = new()
+    public Dictionary<string, string> UnitTestsP2 { get; } = [];
+
+    // EXPLAINING THE FORMULA:
+    // The length of the string after each step is a sequence of triangle numbers (+ seed length)
+    // i.e. L_N = N(N+1)/2 + |seed|
+    // rearrange
+    // => N^2 + N + 2(|seed| - L_N) = 0
+    // quadratic formula
+
+    static char GetChar(long index, string seed)
     {
-        { "TestInput1", "ExpectedOutput1" },
-        { "TestInput2", "ExpectedOutput2" }
-    };
+        if (index < seed.Length)
+            return seed[(int)index];
+
+        long step = (long)Math.Floor(-1 + Math.Sqrt(1 - 8 * (seed.Length - index))) / 2;
+        long stepIndex = step * (step + 1) / 2 + seed.Length;
+        long offset = index - stepIndex;
+
+        return GetChar(step + step - offset, seed);
+    }
+
+    static string Solve(string input, bool securityProtocol)
+    {
+        string[] lines = [.. input.Lines().Select(l => l.Split(' ')[^1])];
+        string seed = lines[0];
+        long start = int.Parse(lines[1]) - 1 + (securityProtocol ? 100000000000000 : 0);
+        long length = int.Parse(lines[2]);
+
+        return string.Concat(Utils.Range(start, length).Select(i => GetChar(i, seed)));
+    }
 
     public string SolvePart1(string input)
-    {
-        // part two is DEFINITELY gonna be "oops we password start off by a factor of 1 million!"
-        // and you'll have to use modular arithmetic
-
-        string[] stuff = [..input.Lines().Select(l => l.Split(' ')[^1])];
-        string seed = stuff[0];
-        int start = int.Parse(stuff[1]) - 1;
-        int length = int.Parse(stuff[2]);
-        int end = start + length;
-
-        for (int n = 0; n < end; n++)
-            seed += string.Concat(seed[n..(n + n + 1)].Reverse());
-
-        return $"{seed[start..end]}";
-    }
+        => Solve(input, false);
 
     public string SolvePart2(string input)
-    {
-        return $"{string.Empty}";
-    }
+        => Solve(input, true);
 }

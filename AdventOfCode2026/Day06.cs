@@ -109,6 +109,7 @@ public class Day06 : IDay
                 ? (7, (11, 20), (10, 22), (12, 20))
                 : (2026, (47, 30), (29, 59), (56, 35));
 
+
         grid = grid.Translate(correct1 - grid.PointOf(1));
         for (int i = 0; i < 4; i++)
         {
