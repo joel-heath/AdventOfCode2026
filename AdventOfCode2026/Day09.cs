@@ -15,6 +15,9 @@ public class Day09 : IDay
     public Dictionary<string, string> UnitTestsP2 { get; } = new()
     {
         { "F-7\r\n|#|\r\nL-J", "50104" },
+        { "...\r\n|#|\r\n...", "50104" },
+        { "....\r\n....", "idk" },
+
         { "...#..\r\n......\r\nF...F.\r\nL..7..\r\n......\r\n...#..", "662985" },
         { "..........\r\n.|.F..|...\r\n..|....-..\r\n...L.F-..J\r\nL...#...-.\r\n.....-...|\r\n..7#L..|..\r\n|.........\r\n..||..-.-.\r\n..........", "2663193" }
     };
@@ -31,6 +34,16 @@ public class Day09 : IDay
         { 'J', 13 }
     };
 
+    private Dictionary<char, Point[]> traceDeltas = new()
+    {
+        { '|', [(0, -1), (0,  1)] },
+        { '-', [(1,  0), (-1, 0)] },
+        { 'F', [(1,  0), (0,  1)] },
+        { '7', [(-1, 0), (0,  1)] },
+        { 'L', [(1,  0), (0, -1)] },
+        { 'J', [(-1, 0), (0, -1)] }
+    };
+
     private long CalculatePrintTime(Grid<char> pcb)
     {
         long total = 0;
@@ -44,7 +57,7 @@ public class Day09 : IDay
         return total;
     }
 
-    private static List<char> GetTraceOptions(Grid<char> pcb, Point pos, bool mustExtendCircuit = false)
+    private List<char> GetTraceOptions(Grid<char> pcb, Point pos, bool mustExtendCircuit = false)
     {
         List<char> options = ['|', '-', 'F', '7', 'L', 'J'];
 
@@ -112,7 +125,7 @@ public class Day09 : IDay
         return options;
     }
 
-    private static bool ExtendsExistingCircuit(Grid<char> pcb, Point pos, char trace)
+    private bool ExtendsExistingCircuit(Grid<char> pcb, Point pos, char trace)
     {
         bool connectionLeft = pos.X > 0 && (pcb[pos + (-1, 0)] is '-' or 'F' or 'L');
         bool connectionRight = pos.X < pcb.Width - 1 && (pcb[pos + (1, 0)] is '-' or '7' or 'J');
@@ -131,7 +144,7 @@ public class Day09 : IDay
         };
     }
 
-    private static bool FillInObviousTraces(Grid<char> pcb, Queue<Point> damaged)
+    private bool FillInObviousTraces(Grid<char> pcb, Queue<Point> damaged)
     {
         int watchdogCounter = 0;
         int watchdogTarget = damaged.Count;
@@ -163,14 +176,39 @@ public class Day09 : IDay
         return true;
     }
 
-    private static Grid<char>? FillInAllTraces(Grid<char> pcb, Queue<Point> damaged)
+    private Grid<char>? FillInAllTraces(Grid<char> pcb, Queue<Point> damaged)
     {
         if (!FillInObviousTraces(pcb, damaged))
             return null;
 
         // If we filled them all in woohoo! we're done
         if (damaged.Count == 0)
-            return pcb;
+        {
+            // first check that its one loop
+            HashSet<Point> unseen = [.. pcb.Where(x => x.Value != '#').Select(x => x.Point)];
+            HashSet<Point> seen = [];
+
+            Point prev = (-1, -1);
+            Point curr = unseen.First();
+            while (true)
+            {
+                unseen.Remove(curr);
+                if (!seen.Add(curr))
+                {
+                    if (unseen.Count == 0) // we have a single closed loop !
+                        return pcb;
+                    else                   // we don't.
+                        return null;
+                }
+
+                Point next = traceDeltas[pcb[curr]]
+                    .Select(d => curr + d)
+                    .First(p => p != prev);
+
+                prev = curr;
+                curr = next;
+            }
+        }
 
         // Check if the current state is invalid (any positions with no trace options)
         if (damaged.Select(p => GetTraceOptions(pcb, p)).Any(o => o.Count == 0))
@@ -193,7 +231,7 @@ public class Day09 : IDay
                 return res;
         }
 
-        throw new UnreachableException();
+        return null;
     }
 
     public string SolvePart1(string input)
@@ -211,9 +249,9 @@ public class Day09 : IDay
         Queue<Point> damaged = new(pcb.Where(x => x.Value == '.').Select(x => x.Point));
         pcb = FillInAllTraces(pcb, damaged)!;
 
-        Console.WriteLine();
-        Console.WriteLine(pcb);
-        Console.WriteLine();
+        //Console.WriteLine();
+        //Console.WriteLine(pcb);
+        //Console.WriteLine();
         
         return $"{CalculatePrintTime(pcb)}";
 

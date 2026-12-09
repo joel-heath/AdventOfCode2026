@@ -3,11 +3,11 @@ using System.Text;
 
 namespace AdventOfCode2026.Utilities;
 
-public class Grid<T>(int x, int y) : IEnumerable<(Point Point, T Value)>
+public class Grid<T>(int width, int height) : IEnumerable<(Point Point, T Value)>
 {
-    private readonly T[,] points = new T[x, y];
-    public int Width { get; } = x;
-    public int Height { get; } = y;
+    private readonly T[,] points = new T[width, height];
+    public int Width { get; } = width;
+    public int Height { get; } = height;
 
     public T this[Point c]
     {
@@ -25,12 +25,12 @@ public class Grid<T>(int x, int y) : IEnumerable<(Point Point, T Value)>
         set => points[x, y] = value;
     }
 
-    public Grid(int x, int y, T defaultValue) : this(x, y)
+    public Grid(int width, int height, T defaultValue) : this(width, height)
     {
         foreach (var p in AllPositions())
             points[p.X, p.Y] = defaultValue;
     }
-    public Grid(T[][] contents, bool transpose = true) : this(transpose ? contents[0].Length : contents.Length, transpose ? contents.Length : contents[0].Length)
+    public Grid(T[][] contents, bool transpose = false) : this(transpose ? contents[0].Length : contents.Length, transpose ? contents.Length : contents[0].Length)
     {
         for (int r = 0; r < Height; r++)
         {
@@ -40,7 +40,7 @@ public class Grid<T>(int x, int y) : IEnumerable<(Point Point, T Value)>
             }
         }
     }
-    public Grid(T[,] contents, bool transpose = true) : this(transpose ? contents.GetLength(0) : contents.GetLength(1), transpose ? contents.GetLength(1) : contents.GetLength(0))
+    public Grid(T[,] contents, bool transpose = false) : this(transpose ? contents.GetLength(1) : contents.GetLength(0), transpose ? contents.GetLength(0) : contents.GetLength(1))
     {
         for (int r = 0; r < Height; r++)
         {
@@ -76,10 +76,10 @@ public class Grid<T>(int x, int y) : IEnumerable<(Point Point, T Value)>
             }
         }
     }
-    public static Grid<char> FromString(string contents)
-        => new(contents.Split(Environment.NewLine).Select(l => l.ToCharArray()).ToArray());
+
     public static Grid<char> FromString(string contents, string rowDelimiter)
-        => new(contents.Split(rowDelimiter).Select(l => l.ToCharArray()).ToArray());
+        => new([.. contents.Split(rowDelimiter).Select(l => l.ToCharArray())], transpose: true);
+    public static Grid<char> FromString(string contents) => FromString(contents, Environment.NewLine);
 
     public bool Contains(Point p) => 0 <= p.X && p.X < Width && 0 <= p.Y && p.Y < Height;
 
