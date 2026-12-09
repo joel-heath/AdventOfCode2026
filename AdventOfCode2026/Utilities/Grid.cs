@@ -3,7 +3,7 @@ using System.Text;
 
 namespace AdventOfCode2026.Utilities;
 
-public class Grid<T>(int x, int y)
+public class Grid<T>(int x, int y) : IEnumerable<(Point Point, T Value)>
 {
     private readonly T[,] points = new T[x, y];
     public int Width { get; } = x;
@@ -86,21 +86,10 @@ public class Grid<T>(int x, int y)
     public static readonly IEnumerable<Point> CardinalVectors = [(0, -1), (1, 0), (0, 1), (-1, 0)];
     public static readonly IEnumerable<Point> DiagonalVectors = [(1, -1), (1, 1), (-1, 1), (-1, -1)];
 
-    public IEnumerable<Point> Adjacents(Point p, bool includeDiagonals = false, bool contained = true)
+    public IEnumerable<Point> Neighbours(Point p, bool includeDiagonals = false, bool contained = true)
     {
         var neighbours = includeDiagonals ? CardinalVectors.Concat(DiagonalVectors) : CardinalVectors;
         return contained ? neighbours.Select(n => p + n).Where(Contains) : neighbours.Select(n => p + n);
-    }
-
-    public IEnumerable<Point> AllPositions()
-    {
-        for (int x = 0; x < Width; x++)
-        {
-            for (int y = 0; y < Height; y++)
-            {
-                yield return (x, y);
-            }
-        }
     }
 
     public IEnumerable<Point> LineOut(Point start, int direction, bool inclusive)
@@ -252,6 +241,21 @@ public class Grid<T>(int x, int y)
         return array;
     }
 
+    public IEnumerable<Point> AllPositions()
+    {
+        for (int x = 0; x < Width; x++)
+            for (int y = 0; y < Height; y++)
+                yield return (x, y);
+    }
+
+    public IEnumerable<T> AllValues()
+    {
+        for (int x = 0; x < Width; x++)
+            for (int y = 0; y < Height; y++)
+                yield return points[x, y];
+    }
+
+
     public IEnumerable<T> Row(int y)
     {
         for (int x = 0; x < Width; x++)
@@ -275,6 +279,15 @@ public class Grid<T>(int x, int y)
         for (int x = 0; x < Width; x++)
             yield return Column(x);
     }
+
+    public IEnumerator<(Point, T)> GetEnumerator()
+    {
+        for (int x = 0; x < Width; x++)
+            for (int y = 0; y < Height; y++)
+                yield return ((x, y), points[x, y]);
+    }
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
 
 public struct Point(long x, long y) : IFormattable
