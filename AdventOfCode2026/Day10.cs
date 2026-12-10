@@ -1,4 +1,7 @@
 using AdventOfCode2026.Utilities;
+using System.Buffers;
+using System.Collections;
+using System.ComponentModel;
 
 namespace AdventOfCode2026;
 
@@ -41,42 +44,47 @@ public class Day10 : IDay
     }
 
     static readonly Point[] deltas = [(0, -1), (0, 1), (-1, 0), (1, 0)];
-    static long bestSoFar = long.MaxValue;
-    static Dictionary<string, long> memo = [];
-    static string MemoKey(List<(Point Location, Point Storage)> robots)
-        => string.Join('|', robots.Select(r => $"{r.Location:C}"));
-    static long BroadcastMode(Grid<char> region, List<(Point Location, Point Storage)> currentRobots, long instructions)
+    
+    static long BroadcastMode(Grid<char> region, List<(Point Location, Point Storage)> initRobots)
     {
-        if (instructions == 0) memo = []; // VERY IMPORTANT RESET MEMO EVERY NEW REGION
+        static string MemoKey(List<(Point Location, Point Storage)> robots) => string.Join('|', robots.Select(r => $"{r.Location:C}"));
+        Dictionary<string, long> memo = [];
+        long bestSoFar = long.MaxValue;
+        
+        PriorityQueue<(List<(Point Location, Point Storage)> Robots, long Instructions), long> queue = new();
+        queue.Enqueue((initRobots, 0), 0);
 
-        if (instructions > bestSoFar)
-            return long.MaxValue;
+        while (queue.TryDequeue(out var x, out _))
+        {
+            (List<(Point Location, Point Storage)> robots, long instructions) = x;
 
-        if (currentRobots.All(r => r.Location == r.Storage))
-            return instructions;
+            if (instructions > bestSoFar) continue;
+            if (robots.All(r => r.Location == r.Storage))
+            {
+                bestSoFar = Math.Min(bestSoFar, instructions);
+                continue;
+            }
+            if (memo.TryGetValue(MemoKey(robots), out long seenIn) && seenIn < instructions) continue;
+            memo[MemoKey(robots)] = instructions;
 
-        if (memo.TryGetValue(MemoKey(currentRobots), out long remaining))
-            return instructions + remaining;
+            List<List<(Point Next, Point Storage)>> directions = deltas
+                .Select(d => robots
+                    .Select(r => (Current: r.Location, Next: r.Location + d, r.Storage))
+                    .Select(r => (r.Current, Next: region[r.Next] == '#' ? r.Current : r.Next, r.Storage)))
+                .Where(robots => robots.Any(r => r.Current != r.Next))
+                .Select(robots => robots.Select(r => (r.Next, r.Storage)))
+                .ToList2();
 
-        List<List<(Point Next, Point Storage)>> directions = deltas
-            .Select(d => currentRobots
-                .Select(r => (Current: r.Location, Next: r.Location + d, r.Storage))
-                .Select(r => (r.Current, Next: region[r.Next] == '#' ? r.Current : r.Next, r.Storage)))
-            .Where(robots => robots.Any(r => r.Current != r.Next))
-            .OrderBy(robots => robots.Sum(r => r.Next.DistanceTo(r.Storage)))
-            .Select(robots => robots.Select(r => (r.Next, r.Storage)))
-            .ToList2();
+            foreach (var newRobots in directions)
+            {
+                long g = (instructions + 1) * newRobots.Count;
+                long h = newRobots.Sum(r => r.Next.DistanceTo(r.Storage));
+                long f = g + h;
+                queue.Enqueue((newRobots, instructions + 1), f);
+            }
+        }
 
-        long best = long.MaxValue;
-        foreach (var newRobots in directions)
-            best = Math.Min(best, BroadcastMode(region, newRobots, instructions + 1));   
-
-        // if we're the root entry, write to bestSoFar
-        if (instructions == 0 && best < bestSoFar)
-            bestSoFar = best;
-
-        memo[MemoKey(currentRobots)] = best;
-        return best;
+        return bestSoFar;
     }
 
     public string SolvePart1(string input)
@@ -105,7 +113,7 @@ public class Day10 : IDay
                     region.Where(x => x.Value is '@').Select(x => x.Point).OrderBy(p => p.X).Zip(
                     region.Where(x => x.Value is 'S').Select(x => x.Point).OrderBy(p => p.X))]))
             .Select(region =>
-                BroadcastMode(region.region, region.robots, 0)
+                BroadcastMode(region.region, region.robots)
             )
             .Aggregate((acc, region) => acc * region)}";
 }
