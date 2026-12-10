@@ -14,15 +14,14 @@ public class Day09 : IDay
     };
     public Dictionary<string, string> UnitTestsP2 { get; } = new()
     {
-        { "F-7\r\n|#|\r\nL-J", "50104" },
+        { "F7F7\r\n..||\r\n...|\r\nL..J", "idk" },
         { "...\r\n|#|\r\n...", "50104" },
         { "....\r\n....", "idk" },
-
         { "...#..\r\n......\r\nF...F.\r\nL..7..\r\n......\r\n...#..", "662985" },
         { "..........\r\n.|.F..|...\r\n..|....-..\r\n...L.F-..J\r\nL...#...-.\r\n.....-...|\r\n..7#L..|..\r\n|.........\r\n..||..-.-.\r\n..........", "2663193" }
     };
 
-    private Dictionary<char, int> printTimes = new()
+    readonly static Dictionary<char, int> printTimes = new()
     {
         { '#', 0 },
         { '.', 0 },
@@ -34,7 +33,7 @@ public class Day09 : IDay
         { 'J', 13 }
     };
 
-    private Dictionary<char, Point[]> traceDeltas = new()
+    readonly static Dictionary<char, Point[]> traceDeltas = new()
     {
         { '|', [(0, -1), (0,  1)] },
         { '-', [(1,  0), (-1, 0)] },
@@ -44,7 +43,7 @@ public class Day09 : IDay
         { 'J', [(-1, 0), (0, -1)] }
     };
 
-    private long CalculatePrintTime(Grid<char> pcb)
+    static long CalculatePrintTime(Grid<char> pcb)
     {
         long total = 0;
         foreach ((Point p, char c) in pcb)
@@ -57,7 +56,7 @@ public class Day09 : IDay
         return total;
     }
 
-    private List<char> GetTraceOptions(Grid<char> pcb, Point pos, bool mustExtendCircuit = false)
+    static List<char> GetTraceOptions(Grid<char> pcb, Point pos, DisjointSet<Point>? circuits = null)
     {
         List<char> options = ['|', '-', 'F', '7', 'L', 'J'];
 
@@ -119,32 +118,31 @@ public class Day09 : IDay
             options.Remove('J');
         }
 
-        if (mustExtendCircuit)
-            options.RemoveAll(c => !ExtendsExistingCircuit(pcb, pos, c));
+        if (circuits is null || circuits.SetCount == 2)
+            return options;
+
+        // Does our addition close a circuit while other unconnected traces exist?
+        // If so we remove that option
+        // i.e. does our connection connect two points in the same set
+        // Unless there are only two sets left, then we're doign the final connection yippeee
+
+        if (options.Contains('-') && circuits.AreConnected(pos + (-1, 0), pos + (1, 0)))
+            options.Remove('-');
+        if (options.Contains('|') && circuits.AreConnected(pos + (0, -1), pos + (0, 1)))
+            options.Remove('|');
+        if (options.Contains('F') && circuits.AreConnected(pos + (1,  0), pos + (0, 1)))
+            options.Remove('F');
+        if (options.Contains('7') && circuits.AreConnected(pos + (-1, 0), pos + (0, 1)))
+            options.Remove('7');
+        if (options.Contains('L') && circuits.AreConnected(pos + (1,  0), pos + (0, -1)))
+            options.Remove('L');
+        if (options.Contains('J') && circuits.AreConnected(pos + (-1, 0), pos + (0, -1)))
+            options.Remove('J');
 
         return options;
     }
 
-    private bool ExtendsExistingCircuit(Grid<char> pcb, Point pos, char trace)
-    {
-        bool connectionLeft = pos.X > 0 && (pcb[pos + (-1, 0)] is '-' or 'F' or 'L');
-        bool connectionRight = pos.X < pcb.Width - 1 && (pcb[pos + (1, 0)] is '-' or '7' or 'J');
-        bool connectionAbove = pos.Y > 0 && (pcb[pos + (0, -1)] is '|' or 'F' or '7');
-        bool connectionBelow = pos.Y < pcb.Height - 1 && (pcb[pos + (0, 1)] is '|' or 'L' or 'J');
-
-        return trace switch
-        {
-            '|' => connectionAbove || connectionBelow,
-            '-' => connectionLeft  || connectionRight,
-            'F' => connectionBelow || connectionRight,
-            '7' => connectionBelow || connectionLeft,
-            'L' => connectionAbove || connectionRight,
-            'J' => connectionAbove || connectionLeft,
-            _ => throw new UnreachableException()
-        };
-    }
-
-    private bool FillInObviousTraces(Grid<char> pcb, Queue<Point> damaged)
+    static bool FillInObviousTraces(Grid<char> pcb, Queue<Point> damaged, DisjointSet<Point>? circuits = null)
     {
         int watchdogCounter = 0;
         int watchdogTarget = damaged.Count;
@@ -167,71 +165,11 @@ public class Day09 : IDay
 
             if (options.Count == 1)
                 pcb[pos] = options[0];
-            else if (options.Count == 0) // invalid solution, no point continuing
-                return false;
             else
                 damaged.Enqueue(pos);
         }
 
         return true;
-    }
-
-    private Grid<char>? FillInAllTraces(Grid<char> pcb, Queue<Point> damaged)
-    {
-        if (!FillInObviousTraces(pcb, damaged))
-            return null;
-
-        // If we filled them all in woohoo! we're done
-        if (damaged.Count == 0)
-        {
-            // first check that its one loop
-            HashSet<Point> unseen = [.. pcb.Where(x => x.Value != '#').Select(x => x.Point)];
-            HashSet<Point> seen = [];
-
-            Point prev = (-1, -1);
-            Point curr = unseen.First();
-            while (true)
-            {
-                unseen.Remove(curr);
-                if (!seen.Add(curr))
-                {
-                    if (unseen.Count == 0) // we have a single closed loop !
-                        return pcb;
-                    else                   // we don't.
-                        return null;
-                }
-
-                Point next = traceDeltas[pcb[curr]]
-                    .Select(d => curr + d)
-                    .First(p => p != prev);
-
-                prev = curr;
-                curr = next;
-            }
-        }
-
-        // Check if the current state is invalid (any positions with no trace options)
-        if (damaged.Select(p => GetTraceOptions(pcb, p)).Any(o => o.Count == 0))
-            return null;
-        
-        // Otherwise, pick ONE place to set, then recurse.
-        // Pick somewhere with minimum options (hopefully only 2 or sumn)
-        (Point pos, List<char> options) = damaged
-            .Select(p => (p, o: GetTraceOptions(pcb, p, mustExtendCircuit: true)))
-            .Where(p => p.o.Count > 0)
-            .MinBy(x => x.o.Count);
-
-        foreach (char trace in options)
-        {
-            Queue<Point> newDamaged = new(damaged);
-            Grid<char> newPcb = pcb.ToGrid();
-            newPcb[pos] = trace;
-            var res = FillInAllTraces(newPcb, newDamaged);
-            if (res is not null) // we successfully filled all options
-                return res;
-        }
-
-        return null;
     }
 
     public string SolvePart1(string input)
@@ -243,16 +181,37 @@ public class Day09 : IDay
         return $"{CalculatePrintTime(pcb)}";
     }
 
+    static void FindInitialCircuits(Grid<char> pcb, DisjointSet<Point> circuits, Point a, HashSet<Point> unUnioned)
+    {
+        unUnioned.Remove(a);
+        foreach (var b in traceDeltas[pcb[a]]
+            .Select(d => a + d)
+            .Where(pcb.Contains)
+            .Where(b => pcb[b] is not ('#' or '.')))
+        {
+            if (!circuits.Union(a, b, autoAdd: false)) continue;
+            FindInitialCircuits(pcb, circuits, b, unUnioned);
+        }
+    }
+
     public string SolvePart2(string input)
     {
         var pcb = Grid<char>.FromString(input);
-        Queue<Point> damaged = new(pcb.Where(x => x.Value == '.').Select(x => x.Point));
-        pcb = FillInAllTraces(pcb, damaged)!;
+        Queue<Point> damaged = new(pcb.Where(x => x.Value is '.').Select(x => x.Point));
 
-        //Console.WriteLine();
-        //Console.WriteLine(pcb);
-        //Console.WriteLine();
-        
+        DisjointSet<Point> circuits = new(pcb.Where(x => x.Value is not '#').Select(x => x.Point));
+        HashSet<Point> unUnioned = [.. pcb.Where(x => x.Value is not ('#' or '.')).Select(x => x.Point)];
+        foreach (Point pos in (Point[])[..unUnioned])
+        {
+            if (!unUnioned.Contains(pos)) continue;
+            FindInitialCircuits(pcb, circuits, pos, unUnioned);
+        }
+
+        FillInObviousTraces(pcb, damaged, circuits);
+
+        Console.Write(Environment.NewLine + pcb.ToString());
+        Console.ReadKey();
+
         return $"{CalculatePrintTime(pcb)}";
 
     }
