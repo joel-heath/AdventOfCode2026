@@ -14,34 +14,8 @@ public class Day10 : IDay
         { "###################\r\n#@#...#@....#@....#\r\n#.#.#.#.###.#.#####\r\n#...#.#.#.#.#.#...#\r\n#.#####.#.#.#.#.#.#\r\n#....S#...#S#...#S#\r\n###################\r\n\r\n#########################\r\n#@..#.#@....#@..#.#@....#\r\n#.###.#.#####.#.#.#####.#\r\n#.....#.#...#.#.#.#.#...#\r\n#####.#.#.###.###.#.#.###\r\n#....S#....S#....S#....S#\r\n#########################\r\n\r\n#########################\r\n#@..#...#@....#.#@......#\r\n#.#.#.#.#.#####.#.#.#####\r\n#.#...#.#.#.....#.#.....#\r\n#.#######.#.###.#.#####.#\r\n#...#...#.#...#.#.#...#.#\r\n#.#.#.###.###.#.#.###.#.#\r\n#.#....S#.....#S#...#..S#\r\n#########################", "11424" },
     };
 
-    static long AStar(Grid<char> grid, Point start, Point end)
-    {
-        HashSet<Point> visited = [];
-        PriorityQueue<(Point pos, long cost), long> queue = new();
-        queue.Enqueue((start, 0), 0);
-
-        while (queue.TryDequeue(out var x, out _))
-        {
-            (Point pos, long cost) = x;
-            visited.Add(pos);
-
-            if (pos == end)
-                return cost;
-
-            foreach (var p in grid.Neighbours(pos).Where(p => grid[p] != '#' && !visited.Contains(p)))
-            {
-                long g = cost + 1;
-                long h = p.DistanceTo(end);
-                long f = g + h;
-                queue.Enqueue((p, g), f);
-            }
-        }
-
-        return -1;
-    }
-
     static readonly Point[] deltas = [(0, -1), (0, 1), (-1, 0), (1, 0)];
-
+    
     static Grid<long> BuildDistanceMap(Grid<char> region, List<Point> shelters)
     {
         Grid<long> distanceMap = region.ToGrid(_ => -1L);
@@ -65,6 +39,32 @@ public class Day10 : IDay
         }
 
         return distanceMap;
+    }
+
+    static long IndividuallyAddressableMode(Grid<char> grid, Point start, Point end)
+    {
+        HashSet<Point> visited = [];
+        PriorityQueue<(Point pos, long cost), long> queue = new();
+        queue.Enqueue((start, 0), 0);
+
+        while (queue.TryDequeue(out var x, out _))
+        {
+            (Point pos, long cost) = x;
+            visited.Add(pos);
+
+            if (pos == end)
+                return cost;
+
+            foreach (var p in grid.Neighbours(pos).Where(p => grid[p] != '#' && !visited.Contains(p)))
+            {
+                long g = cost + 1;
+                long h = p.DistanceTo(end);
+                long f = g + h;
+                queue.Enqueue((p, g), f);
+            }
+        }
+
+        return -1;
     }
 
     static long BroadcastMode(Grid<char> region, List<(Point Location, Point Shelter)> initRobots)
@@ -122,7 +122,7 @@ public class Day10 : IDay
                 )
             )
             .Select(region =>
-                region.Sum(g => AStar(g.grid, g.start, g.end))
+                region.Sum(g => IndividuallyAddressableMode(g.grid, g.start, g.end))
             )
             .Aggregate((acc, region) => acc * region)}";
 

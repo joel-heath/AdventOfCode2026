@@ -34,6 +34,6 @@ Here you can easily navigate each days code and read about how well I think I di
 | [7](AdventOfCode2026/Day07.cs) | 🟥 | I had to import Google's LP Solver OR-Tools, one of these days I will code my own Simplex implementation and wont need to keep relying on libraries. I'm sure there is a clever problem-specific solution that doesn't rely on LP Solvers but I can't figure it out :) |
 | [8](AdventOfCode2026/Day08.cs) | 🟩 | After hours of misery I solved the formula. We take the formula for the Nth triangle number, invert it and floor it to get the step from the index, find the index of the start of that step, find the offset within that step, then recurse. If you think that explanation was confusing think how much harder it was to figure out. |
 | [9](AdventOfCode2026/Day09.cs) | 🟨 | The code isnt clean however the appraoch definitely is! I was stuck for ideas on optimisation when I saw someone clever mention Union Finds. We learnt about them in second year, finally UoS did something useful 🥹 By tracking which cells are connected to which others you can deduce the whole map with no backtracking!  |
-| [10](AdventOfCode2026/Day10.cs) | ⚫ |  |
+| [10](AdventOfCode2026/Day10.cs) | 🟨 | Spent ages trying different approaches with different optimisations, the secret was to perform Dijkstra's from each shelter to build a distance map from each point to the shelter, then use that as the heuristic in A* (I had been using a Manhatten distance 💀). |
 | [11](AdventOfCode2026/Day11.cs) | ⚫ |  |
 | [12](AdventOfCode2026/Day12.cs) | ⚫ |  |
