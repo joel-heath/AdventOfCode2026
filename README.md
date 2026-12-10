@@ -33,7 +33,7 @@ Here you can easily navigate each days code and read about how well I think I di
 | [6](AdventOfCode2026/Day06.cs) | 🟨 | Really not the cleanest code but I do believe the 'correct' method. My approach was to begin at a corner, crawl around the sides, then fill in the middle left-to-right. For Part 2 I just rotated and transposed until lights 2 and 3 lined up, there's definitely a smarter Mathsy solution. |
 | [7](AdventOfCode2026/Day07.cs) | 🟥 | I had to import Google's LP Solver OR-Tools, one of these days I will code my own Simplex implementation and wont need to keep relying on libraries. I'm sure there is a clever problem-specific solution that doesn't rely on LP Solvers but I can't figure it out :) |
 | [8](AdventOfCode2026/Day08.cs) | 🟩 | After hours of misery I solved the formula. We take the formula for the Nth triangle number, invert it and floor it to get the step from the index, find the index of the start of that step, find the offset within that step, then recurse. If you think that explanation was confusing think how much harder it was to figure out. |
-| [9](AdventOfCode2026/Day09.cs) | ⚫ |  |
+| [9](AdventOfCode2026/Day09.cs) | 🟨 | The code isnt clean however the appraoch definitely is! I was stuck for ideas on optimisation when I saw someone clever mention Union Finds. We learnt about them in second year, finally UoS did something useful 🥹 By tracking which cells are connected to which others you can deduce the whole map with no backtracking!  |
 | [10](AdventOfCode2026/Day10.cs) | ⚫ |  |
 | [11](AdventOfCode2026/Day11.cs) | ⚫ |  |
 | [12](AdventOfCode2026/Day12.cs) | ⚫ |  |
