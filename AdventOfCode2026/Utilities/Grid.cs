@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Text;
+using static Google.OrTools.ConstraintSolver.RoutingModel.ResourceGroup;
 
 namespace AdventOfCode2026.Utilities;
 
@@ -38,7 +39,6 @@ public class Grid<T>(int width, int height) : IEnumerable<(Point Point, T Value)
     }
     public Grid(T[,] contents, bool transpose = false) : this(transpose ? contents.GetLength(1) : contents.GetLength(0), transpose ? contents.GetLength(0) : contents.GetLength(1))
     {
-
         for (int x = 0; x < Width; x++)
             for (int y = 0; y < Height; y++)
                 points[x, y] = transpose ? contents[y, x] : contents[x, y];
@@ -218,6 +218,28 @@ public class Grid<T>(int width, int height) : IEnumerable<(Point Point, T Value)
 
     public Grid<T> ToGrid()
         => new(points, transpose: false);
+
+    public Grid<TResult> ToGrid<TResult>(Func<T, TResult> selector)
+    {
+        Grid<TResult> grid = new(this.Width, this.Height);
+
+        for (int x = 0; x < Width; x++)
+            for (int y = 0; y < Height; y++)
+                grid[x, y] = selector(points[x, y]);
+
+        return grid;
+    }
+
+    public Grid<TResult> ToGrid<TResult>(Func<Point, T, TResult> selector)
+    {
+        Grid<TResult> grid = new(this.Width, this.Height);
+
+        for (int x = 0; x < Width; x++)
+            for (int y = 0; y < Height; y++)
+                grid[x, y] = selector((x, y), points[x, y]);
+
+        return grid;
+    }
 
     public T[][] ToJaggedArray()
     {

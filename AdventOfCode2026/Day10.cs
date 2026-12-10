@@ -42,47 +42,70 @@ public class Day10 : IDay
 
     static readonly Point[] deltas = [(0, -1), (0, 1), (-1, 0), (1, 0)];
 
-    static long BroadcastMode(Grid<char> region, List<(Point Location, Point Storage)> initRobots)
+    static Grid<long> BuildDistanceMap(Grid<char> region, List<Point> shelters)
     {
-        static string MemoKey(List<(Point Location, Point Storage)> robots) => string.Join('|', robots.Select(r => $"{r.Location:C}"));
-        Dictionary<string, long> memo = [];
-        long bestSoFar = long.MaxValue;
+        Grid<long> distanceMap = region.ToGrid(_ => -1L);
+        foreach (var shelter in shelters)
+        {
+            Queue<(Point, long)> frontier = [];
 
-        PriorityQueue<(List<(Point Location, Point Storage)> Robots, long Instructions), long> queue = new();
+            distanceMap[shelter] = 0;
+            frontier.Enqueue((shelter, 0));
+
+            while (frontier.TryDequeue(out var x))
+            {
+                (Point pos, long dist) = x;
+
+                foreach (var neighbour in region.Neighbours(pos).Where(p => region[p] != '#' && distanceMap[p] == -1))
+                {
+                    distanceMap[neighbour] = dist + 1;
+                    frontier.Enqueue((neighbour, dist + 1));
+                }
+            }
+        }
+
+        return distanceMap;
+    }
+
+    static long BroadcastMode(Grid<char> region, List<(Point Location, Point Shelter)> initRobots)
+    {
+        static string MemoKey(List<(Point Location, Point Shelter)> robots) => string.Join('|', robots.Select(r => $"{r.Location:C}"));
+        Dictionary<string, long> memo = [];
+
+        Grid<long> distanceMap = BuildDistanceMap(region, [.. initRobots.Select(r => r.Shelter)]);
+
+        PriorityQueue<(List<(Point Location, Point Shelter)> Robots, long Instructions), long> queue = new();
         queue.Enqueue((initRobots, 0), 0);
 
         while (queue.TryDequeue(out var x, out _))
         {
-            (List<(Point Location, Point Storage)> robots, long instructions) = x;
+            (List<(Point Location, Point Shelter)> robots, long instructions) = x;
 
-            long lowerBound = robots.Max(r => r.Location.DistanceTo(r.Storage));
-            if (instructions + lowerBound >= bestSoFar) continue;
-            if (robots.All(r => r.Location == r.Storage))
-            {
-                bestSoFar = Math.Min(bestSoFar, instructions);
-                continue;
-            }
-            if (memo.TryGetValue(MemoKey(robots), out long seenIn) && seenIn <= instructions) continue;
-            memo[MemoKey(robots)] = instructions;
+            if (robots.All(r => r.Location == r.Shelter))
+                return instructions;
 
-            List<List<(Point Next, Point Storage)>> directions = deltas
+            List<List<(Point Next, Point Shelter)>> directions = deltas
                 .Select(d => robots
-                    .Select(r => (Current: r.Location, Next: r.Location + d, r.Storage))
-                    .Select(r => (r.Current, Next: region[r.Next] == '#' ? r.Current : r.Next, r.Storage)))
+                    .Select(r => (Current: r.Location, Next: r.Location + d, r.Shelter))
+                    .Select(r => (r.Current, Next: region[r.Next] == '#' ? r.Current : r.Next, r.Shelter)))
                 .Where(robots => robots.Any(r => r.Current != r.Next))
-                .Select(robots => robots.Select(r => (r.Next, r.Storage)))
+                .Select(robots => robots.Select(r => (r.Next, r.Shelter)))
                 .ToList2();
 
             foreach (var newRobots in directions)
             {
-                long g = (instructions + 1) * newRobots.Count;
-                long h = newRobots.Sum(r => r.Next.DistanceTo(r.Storage));
+                long g = instructions + 1;
+                long h = newRobots.Max(r => distanceMap[r.Next]);
                 long f = g + h;
-                queue.Enqueue((newRobots, instructions + 1), f);
+
+                if (memo.TryGetValue(MemoKey(newRobots), out long seenIn) && seenIn <= g) continue;
+                memo[MemoKey(newRobots)] = g;
+
+                queue.Enqueue((newRobots, g), f);
             }
         }
 
-        return bestSoFar;
+        return -1;
     }
 
     public string SolvePart1(string input)
@@ -107,7 +130,7 @@ public class Day10 : IDay
         => $"{input
             .Split(Environment.NewLine + Environment.NewLine)
             .Select(Grid<char>.FromString)
-            .Select(region => (region, robots: (List<(Point Start, Point Storage)>)[..
+            .Select(region => (region, robots: (List<(Point Start, Point Shelter)>)[..
                     region.Where(x => x.Value is '@').Select(x => x.Point).OrderBy(p => p.X).Zip(
                     region.Where(x => x.Value is 'S').Select(x => x.Point).OrderBy(p => p.X))]))
             .Select(region =>
