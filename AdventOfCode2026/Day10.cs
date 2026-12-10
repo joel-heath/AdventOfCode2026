@@ -45,6 +45,8 @@ public class Day10 : IDay
     
     static long BroadcastMode(Grid<char> region, List<(Point Location, Point Storage)> initRobots)
     {
+        Console.WriteLine("It's broadcastin' time.");
+
         static string MemoKey(List<(Point Location, Point Storage)> robots) => string.Join('|', robots.Select(r => $"{r.Location:C}"));
         Dictionary<string, long> memo = [];
         memo[MemoKey(initRobots)] = 0;
@@ -58,14 +60,14 @@ public class Day10 : IDay
             (List<(Point Location, Point Storage)> robots, long instructions) = x;
 
             if (instructions >= bestSoFar) continue;
+
             if (robots.All(r => r.Location == r.Storage))
             {
-                bestSoFar = Math.Min(bestSoFar, instructions);
+                if (instructions < bestSoFar) { bestSoFar = instructions; Console.WriteLine(bestSoFar); }
                 continue;
             }
-            long lowerBound = robots.Max(r => r.Location.DistanceTo(r.Storage));
-            if (instructions + lowerBound >= bestSoFar) continue;
-            if (memo[MemoKey(robots)] < instructions) continue;
+
+            if (instructions + 1 >= bestSoFar) continue;
 
             List<List<(Point Next, Point Storage)>> directions = deltas
                 .Select(d => robots
@@ -78,11 +80,13 @@ public class Day10 : IDay
 
             foreach (var newRobots in directions)
             {
-                if (!memo.TryGetValue(MemoKey(newRobots), out long seen) || instructions + 1 < seen)
-                {
-                    memo[MemoKey(newRobots)] = instructions + 1;
-                    stack.Push((newRobots, instructions + 1));
-                }
+                if (memo.TryGetValue(MemoKey(newRobots), out long seen) && instructions + 1 >= seen) continue;
+                memo[MemoKey(newRobots)] = instructions + 1;
+
+                long lowerBound = newRobots.Max(r => r.Next.DistanceTo(r.Storage));
+                if (instructions + 1 + lowerBound >= bestSoFar) continue;
+
+                stack.Push((newRobots, instructions + 1));
             }
         }
 
