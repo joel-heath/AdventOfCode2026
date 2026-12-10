@@ -32,23 +32,16 @@ public class Grid<T>(int width, int height) : IEnumerable<(Point Point, T Value)
     }
     public Grid(T[][] contents, bool transpose = false) : this(transpose ? contents[0].Length : contents.Length, transpose ? contents.Length : contents[0].Length)
     {
-        for (int r = 0; r < Height; r++)
-        {
-            for (int c = 0; c < Width; c++)
-            {
-                points[c, r] = transpose ? contents[r][c] : contents[c][r];
-            }
-        }
+        for (int x = 0; x < Width; x++)
+            for (int y = 0; y < Height; y++)
+                points[x, y] = transpose ? contents[y][x] : contents[x][y];
     }
     public Grid(T[,] contents, bool transpose = false) : this(transpose ? contents.GetLength(1) : contents.GetLength(0), transpose ? contents.GetLength(0) : contents.GetLength(1))
     {
-        for (int r = 0; r < Height; r++)
-        {
-            for (int c = 0; c < Width; c++)
-            {
-                points[c, r] = transpose ? contents[r,c] : contents[c,r];
-            }
-        }
+
+        for (int x = 0; x < Width; x++)
+            for (int y = 0; y < Height; y++)
+                points[x, y] = transpose ? contents[y, x] : contents[x, y];
     }
     public Grid(int width, int height, IEnumerable<T> contents, bool transpose = false) : this(width, height)
     {
@@ -295,7 +288,7 @@ public struct Point(long x, long y) : IFormattable
     public long X { get; set; } = x;
     public long Y { get; set; } = y;
 
-    public readonly long MDistanceTo(Point b) => Math.Abs(b.X - X) + Math.Abs(b.Y - Y);
+    public readonly long DistanceTo(Point b) => Math.Abs(b.X - X) + Math.Abs(b.Y - Y);
     public readonly long this[int index] => index == 0 ? X : Y;
 
     public static Point operator *(long scalar, Point point) => new(scalar * point.X, scalar * point.Y);
