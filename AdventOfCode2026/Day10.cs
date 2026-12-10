@@ -1,7 +1,5 @@
 using AdventOfCode2026.Utilities;
-using System.Buffers;
 using System.Collections;
-using System.ComponentModel;
 
 namespace AdventOfCode2026;
 
@@ -49,38 +47,42 @@ public class Day10 : IDay
     {
         static string MemoKey(List<(Point Location, Point Storage)> robots) => string.Join('|', robots.Select(r => $"{r.Location:C}"));
         Dictionary<string, long> memo = [];
+        memo[MemoKey(initRobots)] = 0;
         long bestSoFar = long.MaxValue;
         
-        PriorityQueue<(List<(Point Location, Point Storage)> Robots, long Instructions), long> queue = new();
-        queue.Enqueue((initRobots, 0), 0);
+        Stack<(List<(Point Location, Point Storage)> Robots, long Instructions)> stack = [];
+        stack.Push((initRobots, 0));
 
-        while (queue.TryDequeue(out var x, out _))
+        while (stack.TryPop(out var x))
         {
             (List<(Point Location, Point Storage)> robots, long instructions) = x;
 
-            if (instructions > bestSoFar) continue;
+            if (instructions >= bestSoFar) continue;
             if (robots.All(r => r.Location == r.Storage))
             {
                 bestSoFar = Math.Min(bestSoFar, instructions);
                 continue;
             }
-            if (memo.TryGetValue(MemoKey(robots), out long seenIn) && seenIn < instructions) continue;
-            memo[MemoKey(robots)] = instructions;
+            long lowerBound = robots.Max(r => r.Location.DistanceTo(r.Storage));
+            if (instructions + lowerBound >= bestSoFar) continue;
+            if (memo[MemoKey(robots)] < instructions) continue;
 
             List<List<(Point Next, Point Storage)>> directions = deltas
                 .Select(d => robots
                     .Select(r => (Current: r.Location, Next: r.Location + d, r.Storage))
                     .Select(r => (r.Current, Next: region[r.Next] == '#' ? r.Current : r.Next, r.Storage)))
                 .Where(robots => robots.Any(r => r.Current != r.Next))
+                .OrderByDescending(robots => robots.Sum(r => r.Next.DistanceTo(r.Storage)))
                 .Select(robots => robots.Select(r => (r.Next, r.Storage)))
                 .ToList2();
 
             foreach (var newRobots in directions)
             {
-                long g = (instructions + 1) * newRobots.Count;
-                long h = newRobots.Sum(r => r.Next.DistanceTo(r.Storage));
-                long f = g + h;
-                queue.Enqueue((newRobots, instructions + 1), f);
+                if (!memo.TryGetValue(MemoKey(newRobots), out long seen) || instructions + 1 < seen)
+                {
+                    memo[MemoKey(newRobots)] = instructions + 1;
+                    stack.Push((newRobots, instructions + 1));
+                }
             }
         }
 
