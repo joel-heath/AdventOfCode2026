@@ -15,6 +15,18 @@ public static class GridExtensions
         return [.. source.Select(x => x.Select(y => y.ToArray()).ToArray())];
     }
 
+    public static List<List<T>> ToList2<T>(this IEnumerable<IEnumerable<T>> source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return [.. source.Select(row => row.ToList())];
+    }
+
+    public static List<List<List<T>>> ToList3<T>(this IEnumerable<IEnumerable<IEnumerable<T>>> source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return [.. source.Select(x => x.Select(y => y.ToList()).ToList())];
+    }
+
     /// <summary>
     /// Swaps rows and columns. Truncates to the smallest dimension.
     /// </summary>
