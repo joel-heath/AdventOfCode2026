@@ -1,5 +1,4 @@
 using AdventOfCode2026.Utilities;
-using System.Collections;
 
 namespace AdventOfCode2026;
 
@@ -42,51 +41,44 @@ public class Day10 : IDay
     }
 
     static readonly Point[] deltas = [(0, -1), (0, 1), (-1, 0), (1, 0)];
-    
+
     static long BroadcastMode(Grid<char> region, List<(Point Location, Point Storage)> initRobots)
     {
-        Console.WriteLine("It's broadcastin' time.");
-
         static string MemoKey(List<(Point Location, Point Storage)> robots) => string.Join('|', robots.Select(r => $"{r.Location:C}"));
         Dictionary<string, long> memo = [];
-        memo[MemoKey(initRobots)] = 0;
         long bestSoFar = long.MaxValue;
-        
-        Stack<(List<(Point Location, Point Storage)> Robots, long Instructions)> stack = [];
-        stack.Push((initRobots, 0));
 
-        while (stack.TryPop(out var x))
+        PriorityQueue<(List<(Point Location, Point Storage)> Robots, long Instructions), long> queue = new();
+        queue.Enqueue((initRobots, 0), 0);
+
+        while (queue.TryDequeue(out var x, out _))
         {
             (List<(Point Location, Point Storage)> robots, long instructions) = x;
 
-            if (instructions >= bestSoFar) continue;
-
+            long lowerBound = robots.Max(r => r.Location.DistanceTo(r.Storage));
+            if (instructions + lowerBound >= bestSoFar) continue;
             if (robots.All(r => r.Location == r.Storage))
             {
-                if (instructions < bestSoFar) { bestSoFar = instructions; Console.WriteLine(bestSoFar); }
+                bestSoFar = Math.Min(bestSoFar, instructions);
                 continue;
             }
-
-            if (instructions + 1 >= bestSoFar) continue;
+            if (memo.TryGetValue(MemoKey(robots), out long seenIn) && seenIn <= instructions) continue;
+            memo[MemoKey(robots)] = instructions;
 
             List<List<(Point Next, Point Storage)>> directions = deltas
                 .Select(d => robots
                     .Select(r => (Current: r.Location, Next: r.Location + d, r.Storage))
                     .Select(r => (r.Current, Next: region[r.Next] == '#' ? r.Current : r.Next, r.Storage)))
                 .Where(robots => robots.Any(r => r.Current != r.Next))
-                .OrderByDescending(robots => robots.Sum(r => r.Next.DistanceTo(r.Storage)))
                 .Select(robots => robots.Select(r => (r.Next, r.Storage)))
                 .ToList2();
 
             foreach (var newRobots in directions)
             {
-                if (memo.TryGetValue(MemoKey(newRobots), out long seen) && instructions + 1 >= seen) continue;
-                memo[MemoKey(newRobots)] = instructions + 1;
-
-                long lowerBound = newRobots.Max(r => r.Next.DistanceTo(r.Storage));
-                if (instructions + 1 + lowerBound >= bestSoFar) continue;
-
-                stack.Push((newRobots, instructions + 1));
+                long g = (instructions + 1) * newRobots.Count;
+                long h = newRobots.Sum(r => r.Next.DistanceTo(r.Storage));
+                long f = g + h;
+                queue.Enqueue((newRobots, instructions + 1), f);
             }
         }
 
