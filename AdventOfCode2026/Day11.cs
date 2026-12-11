@@ -1,6 +1,9 @@
 using AdventOfCode2026.Utilities;
+using System.Reflection.Metadata.Ecma335;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
-using static AdventOfCode2026.Day07;
+
+using Range = (long Start, long End);
 
 namespace AdventOfCode2026;
 
@@ -13,6 +16,11 @@ public class Day11 : IDay
     };
     public Dictionary<string, string> UnitTestsP2 { get; } = new()
     {
+        { "acc = acc + 1 if acc < 2025\r\nacc = acc + 1 if acc < 2033\r\nacc = acc + -2 if acc > 2027\r\n", "idk" },
+        {   "acc = acc + 10 if acc < 2016\r\n" +
+            "acc = acc + 10 if acc < 2026\r\n" +
+            "acc = 2026 - acc\r\n" +
+            "acc = 2000 - acc", "3" },
         { "acc = acc + 48 if acc < 460\r\nacc = 1538 - acc\r\nacc = 2109 - acc if acc > 1055\r\nacc = acc + 513\r\nacc = acc + -8 if acc > 1554\r\nacc = 3937 - acc\r\nacc = 4773 - acc if acc > 2385\r\nacc = acc + 1 if acc > 2380\r\nacc = 4765 - acc if acc < 2382\r\nacc = acc + -1 if acc < 2384\r\nacc = 4769 - acc if acc < 2385\r\nacc = acc + -359", "40" },
     };
 
@@ -70,32 +78,117 @@ public class Day11 : IDay
         return $"{acc}";
     }
 
-    public string SolvePart2(string input)
+    static int FindContainingRange(IEnumerable<Range> sortedRanges, long value)
+        => sortedRanges.Select((r, i) => (r, i)).First(x =>
+            x.r.Start <= value && value <= x.r.End
+        ).i;
+
+    static List<(Range Range, long Factor, long Offset)> ExecuteInstruction(List<(Range Range, long Factor, long Offset)> ranges, string instruction)
     {
-        HashSet<long> ids = [2026];
+        Match addMatch = Regex.Match(instruction, @"acc = acc \+ (-?\d+)");
+        Match subtractMatch = Regex.Match(instruction, @"acc = (-?\d+) - acc");
 
-        foreach (var instruction in input.Lines().Reverse())
+        long addend = addMatch.Success ? long.Parse(addMatch.Groups[1].Value) : 0;
+        long minuend = subtractMatch.Success ? long.Parse(subtractMatch.Groups[1].Value) : 0;
+
+        List<(Range Range, long Factor, long Offset)> newRanges = [];
+
+        foreach ((Range range, long factor, long offset) in ranges)
         {
-            Match ifMatch = Regex.Match(instruction, @"if acc ([<>]) (-?\d+)");
-            Match addMatch = Regex.Match(instruction, @"acc = acc \+ (-?\d+)");
-            Match subtractMatch = Regex.Match(instruction, @"acc = (-?\d+) - acc");
-
-            List<long> newIds = [.. ids];
-            ids = [];
-
-            for (int i = 0; i < newIds.Count; i++)
-            {
-                long newAcc = newIds[i];
-                long acc = CalcAcc(addMatch, subtractMatch, newAcc);
-
-                if (SatisfiesIf(ifMatch, acc))
-                    ids.Add(acc);
-
-                if (!SatisfiesIf(ifMatch, newAcc))
-                    ids.Add(newAcc);
-            }
+            if (addMatch.Success)
+                newRanges.Add((range, factor, offset + addend));
+            else
+                newRanges.Add((range, -factor, minuend - offset));
         }
 
-        return $"{ids.Count}";
+        return newRanges;
+    }
+
+    public string SolvePart2(string input)
+    {
+        List<(Range Range, long Factor, long Offset)> ranges = [((long.MinValue, long.MaxValue), 1, 0)];
+
+        foreach (var instruction in input.Lines())
+        {
+            Match ifMatch = Regex.Match(instruction, @"if acc ([<>]) (-?\d+)");
+
+            List<(Range Range, long Factor, long Offset)> newRanges = [];
+
+            if (!ifMatch.Success)
+                newRanges.AddRange(ExecuteInstruction(ranges, instruction));
+            else
+            {
+                char comparison = ifMatch.Groups[1].Value[0];
+                long boundary = long.Parse(ifMatch.Groups[2].Value);
+
+                int containingRangeIndex = FindContainingRange(ranges.Select(x => x.Range), boundary);
+                (Range containingRange, long containingRangeFactor, long containingRangeOffset) = ranges[containingRangeIndex];
+
+                if (comparison == '<')
+                {
+                    if (boundary == containingRange.Start) // no additional ranges needed
+                    {
+                        newRanges.AddRange(ExecuteInstruction(ranges[..containingRangeIndex], instruction));
+                        newRanges.AddRange(ranges[containingRangeIndex..]);
+                    }
+                    else
+                    {
+                        newRanges.AddRange(ExecuteInstruction([
+                            ..ranges[..containingRangeIndex],
+                            (
+                                (containingRange.Start, boundary - 1),
+                                containingRangeFactor,
+                                containingRangeOffset
+                            )
+                        ], instruction));
+
+                        newRanges.AddRange([
+                            (
+                                (boundary, containingRange.End),
+                                containingRangeFactor,
+                                containingRangeOffset
+                            ),
+                            ..ranges[(containingRangeIndex + 1)..]
+                        ]);
+                    }
+                }
+                else
+                {
+                    if (boundary == containingRange.End) // no additional ranges needed
+                    {
+                        newRanges.AddRange(ranges[..(containingRangeIndex + 1)]);
+                        newRanges.AddRange(ExecuteInstruction(ranges[(containingRangeIndex + 1)..], instruction));
+                    }
+                    else
+                    {
+                        newRanges.AddRange([
+                            ..ranges[..containingRangeIndex],
+                            (
+                                (containingRange.Start, boundary),
+                                containingRangeFactor,
+                                containingRangeOffset
+                            )
+                        ]);
+                        newRanges.AddRange(ExecuteInstruction([
+                            (
+                                (boundary + 1, containingRange.End),
+                                containingRangeFactor,
+                                containingRangeOffset
+                            ),
+                            ..ranges[(containingRangeIndex + 1)..]
+                        ], instruction));
+                    }
+                }
+            }
+
+            ranges = newRanges;
+        }
+
+        foreach ((Range range, long factor, long offset) in ranges)
+        {
+            Console.WriteLine($"[{range.Start}, {range.End}] -> {(factor == 1 ? "" : "-")}X + {offset}");
+        }
+
+        return $"{ranges.Count}";
     }
 }
