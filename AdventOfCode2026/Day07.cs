@@ -19,29 +19,20 @@ public class Day07 : IDay
 
     public readonly union Instruction(IsAt, IsFrom, IsBetween) { public override string ToString() => Value?.ToString() ?? ""; }
 
-    static Instruction ParseInstruction(string instruction)
-    {
-        Match match;
-        if ((match = Regex.Match(instruction, @"(\w+) is at (\d+),(\d+)")).Success)
-            return new IsAt(
-                match.Groups[1].Value,
-                (long.Parse(match.Groups[2].Value), long.Parse(match.Groups[3].Value))
-            );
-        if ((match = Regex.Match(instruction, @"(\w+) is ([+-]\d+),([+-]\d+) from (\w+)")).Success)
-            return new IsFrom(
-                match.Groups[1].Value,
-                (long.Parse(match.Groups[2].Value), long.Parse(match.Groups[3].Value)),
-                match.Groups[4].Value
-            );
-        if ((match = Regex.Match(instruction, @"(\w+) is between (\w+) and (\w+)")).Success)
-            return new IsBetween(
-                match.Groups[1].Value,
-                match.Groups[2].Value,
-                match.Groups[3].Value
-            );
+    static Instruction ParseInstruction(string instruction) =>
+        instruction.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries) switch
+        {
+            [var a, "is", "at", var x, var y] =>
+                new IsAt(a, (long.Parse(x), long.Parse(y))),
 
-        throw new ArgumentException("Failed to parse instruction", nameof(instruction));
-    }
+            [var a, "is", var dx, var dy, "from", var b] =>
+                new IsFrom(a, (long.Parse(dx), long.Parse(dy)), b),
+
+            [var a, "is", "between", var b, "and", var c] =>
+                new IsBetween(a, b, c),
+
+            _ => throw new ArgumentException("Failed to parse instruction", nameof(instruction))
+        };
 
     private static Dictionary<string, Point> FindCoordinates(string input)
     {
