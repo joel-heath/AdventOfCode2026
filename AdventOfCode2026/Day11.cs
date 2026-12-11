@@ -1,9 +1,20 @@
 using AdventOfCode2026.Utilities;
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 
 using Range = (long Start, long End);
 
 namespace AdventOfCode2026;
+
+class RangeCollection
+{
+    List<Range> ranges;
+
+    public void Add(Range range)
+    {
+
+    }
+}
 
 public class Day11 : IDay
 {
@@ -37,28 +48,6 @@ public class Day11 : IDay
         return acc > boundary;
     }
 
-    static long CalcNewAcc(Match addMatch, Match subtractMatch, long acc)
-    {
-        long addend  = addMatch.Success      ? long.Parse(addMatch.Groups[1].Value)      : 0;
-        long minuend = subtractMatch.Success ? long.Parse(subtractMatch.Groups[1].Value) : 0;
-
-        if (addMatch.Success)
-            return acc + addend;
-
-        return minuend - acc;
-    }
-
-    static long CalcAcc(Match addMatch, Match subtractMatch, long newAcc)
-    {
-        long addend = addMatch.Success ? long.Parse(addMatch.Groups[1].Value) : 0;
-        long minuend = subtractMatch.Success ? long.Parse(subtractMatch.Groups[1].Value) : 0;
-
-        if (addMatch.Success)
-            return newAcc - addend;
-
-        return minuend - newAcc;
-    }
-
     public string SolvePart1(string input)
     {
         long acc = 2026;
@@ -69,7 +58,10 @@ public class Day11 : IDay
             Match addMatch = Regex.Match(instruction, @"acc = acc \+ (-?\d+)");
             Match subtractMatch = Regex.Match(instruction, @"acc = (-?\d+) - acc");
 
-            long newAcc = CalcNewAcc(addMatch, subtractMatch, acc);
+            long addend = addMatch.Success ? long.Parse(addMatch.Groups[1].Value) : 0;
+            long minuend = subtractMatch.Success ? long.Parse(subtractMatch.Groups[1].Value) : 0;
+
+            long newAcc = addMatch.Success ? acc + addend : minuend - acc;
 
             if (SatisfiesIf(ifMatch, acc))
                 acc = newAcc;
@@ -78,127 +70,106 @@ public class Day11 : IDay
         return $"{acc}";
     }
 
-    static int FindContainingRange(IEnumerable<Range> sortedRanges, long value)
-        => sortedRanges.Select((r, i) => (r, i)).First(x =>
-            x.r.Start <= value && value <= x.r.End
-        ).i;
-
-    static List<(Range Range, long Factor, long Offset)> ExecuteInstruction(List<(Range Range, long Factor, long Offset)> ranges, string instruction)
+    static Range? RestrictLeft(Range range, long boundary)
     {
-        Match addMatch = Regex.Match(instruction, @"acc = acc \+ (-?\d+)");
-        Match subtractMatch = Regex.Match(instruction, @"acc = (-?\d+) - acc");
-
-        long addend = addMatch.Success ? long.Parse(addMatch.Groups[1].Value) : 0;
-        long minuend = subtractMatch.Success ? long.Parse(subtractMatch.Groups[1].Value) : 0;
-
-        List<(Range Range, long Factor, long Offset)> newRanges = [];
-
-        foreach ((Range range, long factor, long offset) in ranges)
-        {
-            if (addMatch.Success)
-                newRanges.Add((range, factor, offset + addend));
-            else
-                newRanges.Add((range, -factor, minuend - offset));
-        }
-
-        return newRanges;
+        if (boundary <= range.Start) return null;
+        if (boundary > range.End) return range;
+        return (range.Start, boundary - 1);
     }
 
     public string SolvePart2(string input)
     {
-        List<(Range Range, long Factor, long Offset)> ranges = [((long.MinValue, long.MaxValue), 1, 0)];
+        List<Range> ranges = [(2026, 2026)];
 
-        foreach (var instruction in input.Lines())
+        foreach (var instruction in input.Lines().Reverse())
         {
             Match ifMatch = Regex.Match(instruction, @"if acc ([<>]) (-?\d+)");
+            Match addMatch = Regex.Match(instruction, @"acc = acc \+ (-?\d+)");
+            Match subtractMatch = Regex.Match(instruction, @"acc = (-?\d+) - acc");
 
-            List<(Range Range, long Factor, long Offset)> newRanges = [];
+            long addend = addMatch.Success ? long.Parse(addMatch.Groups[1].Value) : 0;
+            long minuend = subtractMatch.Success ? long.Parse(subtractMatch.Groups[1].Value) : 0;
 
-            if (!ifMatch.Success)
-                newRanges.AddRange(ExecuteInstruction(ranges, instruction));
-            else
+            char comparison = ifMatch.Success ? ifMatch.Groups[1].Value[0] : '\0';
+            long boundary = ifMatch.Success ? long.Parse(ifMatch.Groups[2].Value) : 0;
+
+            List<Range> newRanges = [.. ranges];
+            ranges = [];
+
+            foreach (Range range in newRanges)
             {
-                char comparison = ifMatch.Groups[1].Value[0];
-                long boundary = long.Parse(ifMatch.Groups[2].Value);
-
-                int containingRangeIndex = FindContainingRange(ranges.Select(x => x.Range), boundary);
-                (Range containingRange, long containingRangeFactor, long containingRangeOffset) = ranges[containingRangeIndex];
-
-                if (comparison == '<')
+                if (addMatch.Success)
                 {
-                    if (boundary == containingRange.Start) // no additional ranges needed
+                    if (!ifMatch.Success)
                     {
-                        newRanges.AddRange(ExecuteInstruction(ranges[..containingRangeIndex], instruction));
-                        newRanges.AddRange(ranges[containingRangeIndex..]);
+                        long start = range.Start - addend;
+                        long end = range.End - addend;
+                        ranges.Add((start, end));
                     }
                     else
                     {
-                        newRanges.AddRange(ExecuteInstruction([
-                            ..ranges[..containingRangeIndex],
-                            (
-                                (containingRange.Start, boundary - 1),
-                                containingRangeFactor,
-                                containingRangeOffset
-                            )
-                        ], instruction));
+                        if (comparison == '<')
+                        {
+                            // if boundary is beyond range's min then the target range passes through unchanged
+                            if (boundary <= range.Start)
+                            {
+                                ranges.Add(range);
 
-                        newRanges.AddRange([
-                            (
-                                (boundary, containingRange.End),
-                                containingRangeFactor,
-                                containingRangeOffset
-                            ),
-                            ..ranges[(containingRangeIndex + 1)..]
-                        ]);
+                                // maybe the numbers in the if add into our range
+                                long start = range.Start - addend;
+                                long end = range.End - addend;
+
+                                // but can only add if these satisfy the if
+                                // perhaps only half of it satisfies the if
+                                Range? @new = RestrictLeft((start, end), boundary);
+                                if (@new is not null)
+                                    ranges.Add(@new.Value);
+                            }
+                            // if the boundary fits the full thing, no pass through, just a potential partial or whole range that maps into target range
+                            else if (boundary > range.End)
+                            {
+                                long start = range.Start - addend;
+                                long end = range.End - addend;
+
+                                Range? @new = RestrictLeft((start, end), boundary);
+                                if (@new is not null)
+                                    ranges.Add(@new.Value);
+                            }
+                            // otherwise part can pass through
+                            else
+                            {
+                                long start = range.Start - addend;
+                                long end = (boundary - 1) - addend;
+
+                                Range? @new = RestrictLeft((start, end), boundary);
+                                if (@new is not null)
+                                    ranges.Add(@new.Value);
+                            }
+                        }
+                        else // (comparison == '<')
+                        {
+
+                        }
                     }
                 }
-                else
+                else // (subtractMatch.Success)
                 {
-                    if (boundary == containingRange.End) // no additional ranges needed
+                    if (!ifMatch.Success)
                     {
-                        newRanges.AddRange(ranges[..(containingRangeIndex + 1)]);
-                        newRanges.AddRange(ExecuteInstruction(ranges[(containingRangeIndex + 1)..], instruction));
+                        long start = minuend - range.End;
+                        long end = minuend - range.Start;
+                        ranges.Add((start, end));
                     }
-                    else
+                    else // (ifMatch.Success)
                     {
-                        newRanges.AddRange([
-                            ..ranges[..containingRangeIndex],
-                            (
-                                (containingRange.Start, boundary),
-                                containingRangeFactor,
-                                containingRangeOffset
-                            )
-                        ]);
-                        newRanges.AddRange(ExecuteInstruction([
-                            (
-                                (boundary + 1, containingRange.End),
-                                containingRangeFactor,
-                                containingRangeOffset
-                            ),
-                            ..ranges[(containingRangeIndex + 1)..]
-                        ], instruction));
+
                     }
                 }
             }
 
-            ranges = newRanges;
+            // RangeCombiner
         }
 
-        long count = 0;
-
-        Console.WriteLine();
-        foreach ((Range range, long factor, long offset) in ranges)
-        {
-            long solution = (2026 - offset) * factor;
-
-            string start = range.Start == long.MinValue ? "-inf" : $"{range.Start}";
-            string end = range.End == long.MaxValue ? "+inf" : $"{range.End}";
-            Console.WriteLine($"[{start}, {end}] -> {(factor == 1 ? "" : "-")}X + {offset} => {solution}");
-
-            if (range.Start <= solution && solution <= range.End)
-                count++;
-        }
-
-        return $"{count}";
+        return $"{ranges.Sum(range => range.End - range.Start + 1)}";
     }
 }
