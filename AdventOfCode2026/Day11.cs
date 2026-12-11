@@ -1,6 +1,4 @@
 using AdventOfCode2026.Utilities;
-using System.Reflection.Metadata.Ecma335;
-using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
 using Range = (long Start, long End);
@@ -16,12 +14,14 @@ public class Day11 : IDay
     };
     public Dictionary<string, string> UnitTestsP2 { get; } = new()
     {
-        { "acc = acc + 1 if acc < 2025\r\nacc = acc + 1 if acc < 2033\r\nacc = acc + -2 if acc > 2027\r\n", "idk" },
-        {   "acc = acc + 10 if acc < 2016\r\n" +
-            "acc = acc + 10 if acc < 2026\r\n" +
-            "acc = 2026 - acc\r\n" +
-            "acc = 2000 - acc", "3" },
-        { "acc = acc + 48 if acc < 460\r\nacc = 1538 - acc\r\nacc = 2109 - acc if acc > 1055\r\nacc = acc + 513\r\nacc = acc + -8 if acc > 1554\r\nacc = 3937 - acc\r\nacc = 4773 - acc if acc > 2385\r\nacc = acc + 1 if acc > 2380\r\nacc = 4765 - acc if acc < 2382\r\nacc = acc + -1 if acc < 2384\r\nacc = 4769 - acc if acc < 2385\r\nacc = acc + -359", "40" },
+        // { "acc = acc + -359", "1" },
+        { "acc = acc + -359\r\nacc = 4769 - acc if acc < 2385", "2" },
+        // { "acc = acc + -359\r\nacc = 4769 - acc if acc < 2385\r\nacc = acc + -1 if acc < 2384", "2" },
+        // { "acc = acc + -359\r\nacc = 4769 - acc if acc < 2385\r\nacc = acc + -1 if acc < 2384\r\nacc = 4765 - acc if acc < 2382", "4" },
+
+        // { "acc = acc + 10 if acc < 2016\r\nacc = acc + 10 if acc < 2026", "3" },
+        // { "acc = acc + 1 if acc < 2025\r\nacc = acc + 1 if acc < 2033\r\nacc = acc + -2 if acc > 2027\r\n", "1" },
+        // { "acc = acc + 48 if acc < 460\r\nacc = 1538 - acc\r\nacc = 2109 - acc if acc > 1055\r\nacc = acc + 513\r\nacc = acc + -8 if acc > 1554\r\nacc = 3937 - acc\r\nacc = 4773 - acc if acc > 2385\r\nacc = acc + 1 if acc > 2380\r\nacc = 4765 - acc if acc < 2382\r\nacc = acc + -1 if acc < 2384\r\nacc = 4769 - acc if acc < 2385\r\nacc = acc + -359", "40" },
     };
 
     static bool SatisfiesIf(Match ifMatch, long acc)
@@ -184,11 +184,21 @@ public class Day11 : IDay
             ranges = newRanges;
         }
 
+        long count = 0;
+
+        Console.WriteLine();
         foreach ((Range range, long factor, long offset) in ranges)
         {
-            Console.WriteLine($"[{range.Start}, {range.End}] -> {(factor == 1 ? "" : "-")}X + {offset}");
+            long solution = (2026 - offset) * factor;
+
+            string start = range.Start == long.MinValue ? "-inf" : $"{range.Start}";
+            string end = range.End == long.MaxValue ? "+inf" : $"{range.End}";
+            Console.WriteLine($"[{start}, {end}] -> {(factor == 1 ? "" : "-")}X + {offset} => {solution}");
+
+            if (range.Start <= solution && solution <= range.End)
+                count++;
         }
 
-        return $"{ranges.Count}";
+        return $"{count}";
     }
 }
