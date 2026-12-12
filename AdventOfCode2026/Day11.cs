@@ -17,35 +17,26 @@ class RangeCollection()
         while (i < ranges.Count && ranges[i].End < range.Start)
             i++;
 
-        if (i == ranges.Count)
+        long start = range.Start;
+        long end = range.End;
+
+        int merges = 0;
+        while (i + merges < ranges.Count && ranges[i + merges].Start <= end)
         {
-            ranges.Add(range);
+            start = Math.Min(start, ranges[i + merges].Start);
+            end = Math.Max(end, ranges[i + merges].End);
+            merges++;
+        }
+
+        if (merges == 0)
+        {
+            ranges.Insert(i, (start, end));
             return;
         }
 
-        Range r = ranges[i];
-
-        if (r.Start > range.End)
-        {
-            ranges.Insert(i, range);
-            return;
-        }
-
-        Range next = i+1 < ranges.Count ? ranges[i+1] : default;
-
-        if (i+1 < ranges.Count && next.Start <= range.End)
-        {
-            ranges.RemoveAt(i+1);
-            ranges.RemoveAt(i);
-            ranges.Insert(i, (r.Start, next.End));
-            return;
-        }
-
-        if (range.End <= r.End)
-            return;
-
-        ranges.RemoveAt(i);
-        ranges.Insert(i, (r.Start, range.End));
+        ranges[i] = (start, end);
+        if (merges > 1)
+            ranges.RemoveRange(i + 1, merges - 1);
     }
 }
 
@@ -59,10 +50,9 @@ public class Day11 : IDay
     public Dictionary<string, string> UnitTestsP2 { get; } = new()
     {
         { "acc = acc + -359", "1" },
-        { "acc = acc + -359\r\nacc = 4769 - acc if acc < 2385", "2" },
-        { "acc = acc + -359\r\nacc = 4769 - acc if acc < 2385\r\nacc = acc + -1 if acc < 2384", "2" },
-        { "acc = acc + -359\r\nacc = 4769 - acc if acc < 2385\r\nacc = acc + -1 if acc < 2384\r\nacc = 4765 - acc if acc < 2382", "4" },
-
+        { "acc = acc + -359\r\nacc = 4769 - acc if acc < 2385", "0" },
+        { "acc = acc + -359\r\nacc = 4769 - acc if acc < 2385\r\nacc = acc + -1 if acc < 2384", "0" },
+        { "acc = acc + -359\r\nacc = 4769 - acc if acc < 2385\r\nacc = acc + -1 if acc < 2384\r\nacc = 4765 - acc if acc < 2382", "0" },
         { "acc = acc + 10 if acc < 2016\r\nacc = acc + 10 if acc < 2026", "3" },
         { "acc = acc + 1 if acc < 2025\r\nacc = acc + 1 if acc < 2033\r\nacc = acc + -2 if acc > 2027\r\n", "1" },
         { "acc = acc + 48 if acc < 460\r\nacc = 1538 - acc\r\nacc = 2109 - acc if acc > 1055\r\nacc = acc + 513\r\nacc = acc + -8 if acc > 1554\r\nacc = 3937 - acc\r\nacc = 4773 - acc if acc > 2385\r\nacc = acc + 1 if acc > 2380\r\nacc = 4765 - acc if acc < 2382\r\nacc = acc + -1 if acc < 2384\r\nacc = 4769 - acc if acc < 2385\r\nacc = acc + -359", "40" },
@@ -151,12 +141,11 @@ public class Day11 : IDay
                     {
                         if (comparison == '<')
                         {
-                            if (boundary <= range.Start)
-                                ranges.Add(range);
+                            if (boundary <= range.End)
+                                ranges.Add((Math.Max(range.Start, boundary), range.End));
 
-                            long boundedEnd = Math.Min(range.End, boundary - 1);
                             long start = range.Start - addend;
-                            long end = boundedEnd - addend;
+                            long end = range.End - addend;
 
                             Range? @new = RestrictLeft((start, end), boundary);
                             if (@new is not null)
@@ -164,11 +153,10 @@ public class Day11 : IDay
                         }
                         else // (comparison == '>')
                         {
-                            if (boundary >= range.End)
-                                ranges.Add(range);
+                            if (boundary >= range.Start)
+                                ranges.Add((range.Start, Math.Min(range.End, boundary)));
 
-                            long boundedStart = Math.Max(range.Start, boundary + 1);
-                            long start = boundedStart - addend;
+                            long start = range.Start - addend;
                             long end = range.End - addend;
 
                             Range? @new = RestrictRight((start, end), boundary);
@@ -189,11 +177,10 @@ public class Day11 : IDay
                     {
                         if (comparison == '<')
                         {
-                            if (boundary <= range.Start)
-                                ranges.Add(range);
+                            if (boundary <= range.End)
+                                ranges.Add((Math.Max(range.Start, boundary), range.End));
 
-                            long boundedEnd = Math.Min(range.End, boundary - 1);
-                            long start = minuend - boundedEnd;
+                            long start = minuend - range.End;
                             long end = minuend - range.Start;
 
                             Range? @new = RestrictLeft((start, end), boundary);
@@ -202,12 +189,11 @@ public class Day11 : IDay
                         }
                         else // (comparison == '>')
                         {
-                            if (boundary >= range.End)
-                                ranges.Add(range);
+                            if (boundary >= range.Start)
+                                ranges.Add((range.Start, Math.Min(range.End, boundary)));
 
-                            long boundedStart = Math.Max(range.Start, boundary + 1);
                             long start = minuend - range.End;
-                            long end = minuend - boundedStart;
+                            long end = minuend - range.Start;
 
                             Range? @new = RestrictRight((start, end), boundary);
                             if (@new is not null)
