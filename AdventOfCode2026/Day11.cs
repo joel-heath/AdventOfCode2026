@@ -129,79 +129,31 @@ public class Day11 : IDay
 
             foreach (Range range in newRanges)
             {
-                if (addMatch.Success)
+                Range inverted = addMatch.Success
+                    ? (range.Start - addend, range.End - addend)
+                    : (minuend - range.End, minuend - range.Start);
+
+                if (!ifMatch.Success)
                 {
-                    if (!ifMatch.Success)
-                    {
-                        long start = range.Start - addend;
-                        long end = range.End - addend;
-                        ranges.Add((start, end));
-                    }
-                    else // (ifMatch.Success)
-                    {
-                        if (comparison == '<')
-                        {
-                            if (boundary <= range.End)
-                                ranges.Add((Math.Max(range.Start, boundary), range.End));
-
-                            long start = range.Start - addend;
-                            long end = range.End - addend;
-
-                            Range? @new = RestrictLeft((start, end), boundary);
-                            if (@new is not null)
-                                ranges.Add(@new.Value);
-                        }
-                        else // (comparison == '>')
-                        {
-                            if (boundary >= range.Start)
-                                ranges.Add((range.Start, Math.Min(range.End, boundary)));
-
-                            long start = range.Start - addend;
-                            long end = range.End - addend;
-
-                            Range? @new = RestrictRight((start, end), boundary);
-                            if (@new is not null)
-                                ranges.Add(@new.Value);
-                        }
-                    }
+                    ranges.Add(inverted);
+                    continue;
                 }
-                else // (subtractMatch.Success)
-                {
-                    if (!ifMatch.Success)
-                    {
-                        long start = minuend - range.End;
-                        long end = minuend - range.Start;
-                        ranges.Add((start, end));
-                    }
-                    else // (ifMatch.Success)
-                    {
-                        if (comparison == '<')
-                        {
-                            if (boundary <= range.End)
-                                ranges.Add((Math.Max(range.Start, boundary), range.End));
 
-                            long start = minuend - range.End;
-                            long end = minuend - range.Start;
+                // condition was true -> operation ran on x
+                Range? executed = comparison == '<'
+                    ? RestrictLeft(inverted, boundary)    // x < boundary
+                    : RestrictRight(inverted, boundary);  // x > boundary
 
-                            Range? @new = RestrictLeft((start, end), boundary);
-                            if (@new is not null)
-                                ranges.Add(@new.Value);
-                        }
-                        else // (comparison == '>')
-                        {
-                            if (boundary >= range.Start)
-                                ranges.Add((range.Start, Math.Min(range.End, boundary)));
+                // condition was false -> operation skipped (x == y)
+                Range? skipped = comparison == '<'
+                    ? RestrictRight(range, boundary - 1)  // x >= boundary
+                    : RestrictLeft(range, boundary + 1);  // x <= boundary
 
-                            long start = minuend - range.End;
-                            long end = minuend - range.Start;
-
-                            Range? @new = RestrictRight((start, end), boundary);
-                            if (@new is not null)
-                                ranges.Add(@new.Value);
-                        }
-                    }
-                }
+                if (executed is not null) ranges.Add(executed.Value);
+                if (skipped is not null) ranges.Add(skipped.Value);
             }
+
+            Console.WriteLine(ranges.Ranges.Count);
         }
 
         return $"{ranges.Ranges.Sum(range => range.End - range.Start + 1)}";
