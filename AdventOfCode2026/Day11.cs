@@ -5,41 +5,6 @@ using Range = (long Start, long End);
 
 namespace AdventOfCode2026;
 
-class RangeCollection()
-{
-    private readonly List<Range> ranges = [];
-
-    public IReadOnlyList<Range> Ranges { get => ranges; }
-
-    public void Add(Range range)
-    {
-        int i = 0;
-        while (i < ranges.Count && ranges[i].End < range.Start)
-            i++;
-
-        long start = range.Start;
-        long end = range.End;
-
-        int merges = 0;
-        while (i + merges < ranges.Count && ranges[i + merges].Start <= end)
-        {
-            start = Math.Min(start, ranges[i + merges].Start);
-            end = Math.Max(end, ranges[i + merges].End);
-            merges++;
-        }
-
-        if (merges == 0)
-        {
-            ranges.Insert(i, (start, end));
-            return;
-        }
-
-        ranges[i] = (start, end);
-        if (merges > 1)
-            ranges.RemoveRange(i + 1, merges - 1);
-    }
-}
-
 public class Day11 : IDay
 {
     public int Day => 11;
@@ -93,23 +58,34 @@ public class Day11 : IDay
         return $"{acc}";
     }
 
-    static Range? RestrictLeft(Range range, long boundary)
+    static Range? Intersect(Range r1, Range r2)
     {
-        if (boundary <= range.Start) return null;
-        if (boundary > range.End) return range;
-        return (range.Start, boundary - 1);
+        var start = Math.Max(r1.Start, r2.Start);
+        var end = Math.Min(r1.End, r2.End);
+
+        return end < start ? null : (start, end);
     }
 
-    static Range? RestrictRight(Range range, long boundary)
+    static List<Range> CombineRanges(IEnumerable<Range> ranges)
     {
-        if (boundary >= range.End) return null;
-        if (boundary < range.Start) return range;
-        return (boundary + 1, range.End);
+        List<Range> ordered = [.. ranges.OrderBy(r => r.Start)];
+        if (ordered.Count == 0) return [];
+        
+        List<Range> output = [ordered[0]];
+        foreach (var range in ordered.Skip(1))
+        {
+            if (range.Start <= (output[^1].End + 1))
+                output[^1] = (output[^1].Start, range.End);
+            else
+                output.Add(range);
+        }
+
+        return output;
     }
 
     public string SolvePart2(string input)
     {
-        RangeCollection ranges = new();
+        List<Range> ranges = [];
         ranges.Add((2026, 2026));
 
         foreach (var instruction in input.Lines().Reverse())
@@ -124,86 +100,45 @@ public class Day11 : IDay
             char comparison = ifMatch.Success ? ifMatch.Groups[1].Value[0] : '\0';
             long boundary = ifMatch.Success ? long.Parse(ifMatch.Groups[2].Value) : 0;
 
-            List<Range> newRanges = [.. ranges.Ranges];
-            ranges = new();
+            List<Range> newRanges = [.. ranges];
+            ranges = [];
 
-            foreach (Range range in newRanges)
+            foreach (Range newRange in newRanges)
             {
-                if (addMatch.Success)
+                Range range = addMatch.Success
+                    ? (newRange.Start - addend, newRange.End - addend)
+                    : (minuend - newRange.End, minuend - newRange.Start);
+
+                if (!ifMatch.Success)
+                    ranges.Add(range);
+                else
                 {
-                    if (!ifMatch.Success)
+                    if (comparison == '<')
                     {
-                        long start = range.Start - addend;
-                        long end = range.End - addend;
-                        ranges.Add((start, end));
+                        Range? r = Intersect(newRange, (boundary, long.MaxValue));
+                        if (r.HasValue)
+                            ranges.Add(r.Value);
+
+                        r = Intersect(range, (long.MinValue, boundary - 1));
+                        if (r.HasValue)
+                            ranges.Add(r.Value);
                     }
-                    else // (ifMatch.Success)
+                    else
                     {
-                        if (comparison == '<')
-                        {
-                            if (boundary <= range.End)
-                                ranges.Add((Math.Max(range.Start, boundary), range.End));
+                        Range? r = Intersect(newRange, (long.MinValue, boundary));
+                        if (r.HasValue)
+                            ranges.Add(r.Value);
 
-                            long start = range.Start - addend;
-                            long end = range.End - addend;
-
-                            Range? @new = RestrictLeft((start, end), boundary);
-                            if (@new is not null)
-                                ranges.Add(@new.Value);
-                        }
-                        else // (comparison == '>')
-                        {
-                            if (boundary >= range.Start)
-                                ranges.Add((range.Start, Math.Min(range.End, boundary)));
-
-                            long start = range.Start - addend;
-                            long end = range.End - addend;
-
-                            Range? @new = RestrictRight((start, end), boundary);
-                            if (@new is not null)
-                                ranges.Add(@new.Value);
-                        }
-                    }
-                }
-                else // (subtractMatch.Success)
-                {
-                    if (!ifMatch.Success)
-                    {
-                        long start = minuend - range.End;
-                        long end = minuend - range.Start;
-                        ranges.Add((start, end));
-                    }
-                    else // (ifMatch.Success)
-                    {
-                        if (comparison == '<')
-                        {
-                            if (boundary <= range.End)
-                                ranges.Add((Math.Max(range.Start, boundary), range.End));
-
-                            long start = minuend - range.End;
-                            long end = minuend - range.Start;
-
-                            Range? @new = RestrictLeft((start, end), boundary);
-                            if (@new is not null)
-                                ranges.Add(@new.Value);
-                        }
-                        else // (comparison == '>')
-                        {
-                            if (boundary >= range.Start)
-                                ranges.Add((range.Start, Math.Min(range.End, boundary)));
-
-                            long start = minuend - range.End;
-                            long end = minuend - range.Start;
-
-                            Range? @new = RestrictRight((start, end), boundary);
-                            if (@new is not null)
-                                ranges.Add(@new.Value);
-                        }
+                        r = Intersect(range, (boundary + 1, long.MaxValue));
+                        if (r.HasValue)
+                            ranges.Add(r.Value);
                     }
                 }
             }
+
+            ranges = CombineRanges(ranges);
         }
 
-        return $"{ranges.Ranges.Sum(range => range.End - range.Start + 1)}";
+        return $"{ranges.Sum(range => range.End - range.Start + 1)}";
     }
 }
