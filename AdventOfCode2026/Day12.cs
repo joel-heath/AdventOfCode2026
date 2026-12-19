@@ -1,4 +1,6 @@
 using AdventOfCode2026.Utilities;
+using System.Collections;
+using System.Diagnostics;
 
 namespace AdventOfCode2026;
 
@@ -80,24 +82,53 @@ public class Day12 : IDay
             return room[x, y];
         }
 
-        List<Point> startPoses = [..
+        IEnumerable<Point> startPoses =
             Utils.Range(expandedSize)
                 .Select(y => (Point)(0, y))
                 .Select(p => (p, c: GetCharacter(p)))
                 .Where(el => el.c == '.')
-                .Select(el => el.p)];
+                .Select(el => el.p);
 
-        List<Point> endPoses = [..
+        HashSet<Point> endPoses = [..
             Utils.Range(expandedSize)
                 .Select(y => (Point)(expandedSize - 1, y))
                 .Select(p => (p, c: GetCharacter(p)))
                 .Where(el => el.c == '.')
                 .Select(el => el.p)];
 
-        Console.WriteLine(startPoses.Count);
-        Console.WriteLine(endPoses.Count);
+        // super-source and super-sink A*
+        Dictionary<Point, long> memo = [];
 
-        return $"{string.Empty}";
+        PriorityQueue<(Point pos, long cost), long> frontier = new();
+        foreach (var startPos in startPoses)
+            frontier.Enqueue((startPos, 0), 0);
+
+        while (frontier.TryDequeue(out var x, out _))
+        {
+            (Point pos, long cost) = x;
+
+            if (endPoses.Contains(pos))
+                return $"{cost}";
+
+            var newPoses = pos.Adjacents()
+                .Where(p => 0 <= p.X && p.X < expandedSize)
+                .Where(p => 0 <= p.Y && p.Y < expandedSize)
+                .Where(p => GetCharacter(p) == '.');
+
+            foreach (var newPos in newPoses)
+            {
+                long g = cost + 1;
+                long h = endPoses.Min(pos.DistanceTo); // this is a kinda terrible heuristic
+                long f = g + h;
+
+                if (memo.TryGetValue(newPos, out long seenIn) && seenIn <= g) continue;
+                memo[newPos] = g;
+
+                frontier.Enqueue((newPos, g), f);
+            }
+        }
+
+        throw new UnreachableException();
     }
 
     public string SolvePart2(string input)
