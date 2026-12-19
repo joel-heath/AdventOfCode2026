@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Configuration;
 using System.Reflection;
 using TextCopy;
-using AdventOfCode2026.Utilities;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 namespace AdventOfCode2026;
 
@@ -39,16 +39,32 @@ internal class Program
         return responseBody.ReplaceLineEndings().TrimEnd();
     }
 
-    static string FindSolutionPath()
+    internal static string FindSolutionPath() => FindSolutionPathFromSource();
+
+    private static string FindSolutionPathFromSource([CallerFilePath] string sourceFilePath = "")
     {
-        var msg = "Cannot find solution directory";
-        var directory = Directory.GetParent(AppContext.BaseDirectory) ?? throw new DirectoryNotFoundException(msg);
-        while (directory.Name != ProjectName)
+        if (!string.IsNullOrEmpty(sourceFilePath))
         {
-            directory = directory.Parent ?? throw new DirectoryNotFoundException(msg);
+            var projectDir = Path.GetDirectoryName(sourceFilePath);
+            var solutionDir = projectDir is not null ? Directory.GetParent(projectDir) : null;
+            if (solutionDir is { Exists: true })
+                return solutionDir.FullName;
         }
 
-        return (directory.Parent ?? throw new DirectoryNotFoundException(msg)).FullName;
+        foreach (var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
+        {
+            for (var dir = new DirectoryInfo(start); dir is not null; dir = dir.Parent)
+            {
+                if (Directory.Exists(Path.Combine(dir.FullName, "Inputs"))
+                    || dir.EnumerateFiles("*.sln*").Any()
+                    || Directory.Exists(Path.Combine(dir.FullName, ".git")))
+                {
+                    return dir.FullName;
+                }
+            }
+        }
+
+        return AppContext.BaseDirectory;
     }
 
     static bool BinaryChoice(char trueOption, char falseOption)
@@ -167,7 +183,7 @@ internal class Program
         Console.ForegroundColor = ConsoleColor.Yellow;
         Console.WriteLine($"Day {day.Day} Part {part}");
 
-        var inputPath = Path.Combine(startUpPath, @$"Inputs\Day{day.Day}.txt");
+        var inputPath = Path.Combine(startUpPath, "Inputs", $"Day{day.Day}.txt");
         string input;
 
         if (Path.Exists(inputPath))
@@ -175,6 +191,7 @@ internal class Program
         else
         {
             input = await FetchInput(day.Day);
+            Directory.CreateDirectory(Path.GetDirectoryName(inputPath)!);
             using var inputWriter = new StreamWriter(new FileStream(inputPath, FileMode.Create), System.Text.Encoding.UTF8);
             await inputWriter.WriteAsync(input);
         }
@@ -192,12 +209,13 @@ internal class Program
 
         Console.WriteLine(output);
 
-        string outputLocation = Path.Combine(startUpPath, @$"Outputs\Day{day.Day}Part{part}.txt");
+        string outputLocation = Path.Combine(startUpPath, "Outputs", $"Day{day.Day}Part{part}.txt");
 
         await ClipboardService.SetTextAsync(output);
         Console.ForegroundColor = ConsoleColor.DarkGray;
         Console.WriteLine("The output has also been copied to the clipboard");
 
+        Directory.CreateDirectory(Path.GetDirectoryName(outputLocation)!);
         using (var outputWriter = new StreamWriter(new FileStream(outputLocation, FileMode.Create), System.Text.Encoding.UTF8))
         {
             await outputWriter.WriteLineAsync(output);
