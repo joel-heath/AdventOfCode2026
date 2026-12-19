@@ -89,25 +89,52 @@ public class Day12 : IDay
                 .Where(el => el.c == '.')
                 .Select(el => el.p);
 
-        HashSet<Point> endPoses = [..
+        //HashSet<Point> endPoses = [..
+        //    Utils.Range(expandedSize)
+        //        .Select(y => (Point)(expandedSize - 1, y))
+        //        .Select(p => (p, c: GetCharacter(p)))
+        //        .Where(el => el.c == '.')
+        //        .Select(el => el.p)];
+
+        List<long> endYs = [..
             Utils.Range(expandedSize)
-                .Select(y => (Point)(expandedSize - 1, y))
-                .Select(p => (p, c: GetCharacter(p)))
-                .Where(el => el.c == '.')
-                .Select(el => el.p)];
+                .Where(y => GetCharacter((expandedSize - 1, y)) == '.')];
+
+        if (endYs.Count == 0)
+            throw new UnreachableException();
+
+        long Heuristic(Point p)
+        {
+            long dx = (expandedSize - 1) - p.X;
+            int idx = endYs.BinarySearch(p.Y);
+            if (idx >= 0) return dx;
+
+            int next = ~idx;
+            long dy = long.MaxValue;
+            if (next < endYs.Count) dy = Math.Min(dy, endYs[next] - p.Y);
+            if (next > 0) dy = Math.Min(dy, p.Y - endYs[next - 1]);
+            return dx + dy;
+        }
 
         // super-source and super-sink A*
         Dictionary<Point, long> memo = [];
 
         PriorityQueue<(Point pos, long cost), long> frontier = new();
         foreach (var startPos in startPoses)
-            frontier.Enqueue((startPos, 0), 0);
+        {
+            memo[startPos] = 0;
+            frontier.Enqueue((startPos, 0), Heuristic(startPos));
+        }
+
+        Console.WriteLine("Calculated start poses");
 
         while (frontier.TryDequeue(out var x, out _))
         {
             (Point pos, long cost) = x;
 
-            if (endPoses.Contains(pos))
+            if (cost > memo[pos]) continue;
+
+            if (pos.X == expandedSize - 1)
                 return $"{cost}";
 
             var newPoses = pos.Adjacents()
@@ -118,13 +145,10 @@ public class Day12 : IDay
             foreach (var newPos in newPoses)
             {
                 long g = cost + 1;
-                long h = endPoses.Min(pos.DistanceTo); // this is a kinda terrible heuristic
-                long f = g + h;
-
                 if (memo.TryGetValue(newPos, out long seenIn) && seenIn <= g) continue;
-                memo[newPos] = g;
 
-                frontier.Enqueue((newPos, g), f);
+                memo[newPos] = g;
+                frontier.Enqueue((newPos, g), g + Heuristic(newPos));
             }
         }
 
