@@ -11,7 +11,7 @@ public abstract record Room(char Label)
     public long this[EntryPoint from, EntryPoint to] => distanceMap[(int)from, (int)to];
 
     protected abstract int Width { get; }
-    protected abstract long DistanceTo(Point start, Point end);
+    protected abstract long DistanceTo(EntryPoint from, EntryPoint to);
 
     public Point GetPoint(EntryPoint entryPoint)
         => entryPoint switch
@@ -35,15 +35,8 @@ public abstract record Room(char Label)
     protected void ConstructDistanceMap()
     {
         for (int start = 0; start < 4; start++)
-        {
             for (int end = 0; end < 4; end++)
-            {
-                Point s = GetPoint((EntryPoint)start);
-                Point e = GetPoint((EntryPoint)end);
-
-                distanceMap[start, end] = DistanceTo(s, e);
-            }
-        }
+                distanceMap[start, end] = DistanceTo((EntryPoint)start, (EntryPoint)end);
     }
 }
 
@@ -53,8 +46,11 @@ public record MundaneRoom : Room
 
     protected override int Width { get => Grid.Width; }
 
-    protected override long DistanceTo(Point start, Point end)
+    protected override long DistanceTo(EntryPoint from, EntryPoint to)
     {
+        Point start = GetPoint(from);
+        Point end = GetPoint(to);
+        
         HashSet<Point> visited = [];
         Queue<(Point, int)> frontier = [];
         frontier.Enqueue((start, 0));
@@ -88,24 +84,51 @@ public record RecursiveRoom : Room
 
     protected override int Width => Grid.Width;
 
-    protected override long DistanceTo(Point start, Point end)
+    private (Point p, EntryPoint ep) Neighbour(Point p, EntryPoint ep)
     {
-        HashSet<Point> visited = [];
-        PriorityQueue<Point, long> frontier = new();
-        frontier.Enqueue(start, 0);
+        EntryPoint opposite = (EntryPoint)((int)(ep + 2) % 4);
 
-        while (frontier.TryDequeue(out Point point, out long distance))
+        Point neighbour = p + ep switch
         {
-            if (point == end) return distance;
-            visited.Add(point);
+            EntryPoint.North => (0, -1),
+            EntryPoint.East => (1, 0),
+            EntryPoint.South => (0, 1),
+            EntryPoint.West => (-1, 0),
+            _ => throw new InvalidOperationException()
+        };
 
-            Room rr = Grid[point];
-            EntryPoint ep = rr.GetEntryPoint(point);
+        return (neighbour, opposite);
+    }
 
-            foreach ((Point p, long d) in Grid.Neighbours(point)
-                .Select(n => (p: n, d: Grid[n][ep, GetEntryPoint(n)]))
-                .Where(n => !visited.Contains(n.p)))
-                frontier.Enqueue(p, distance + d);
+    protected override long DistanceTo(EntryPoint from, EntryPoint to)
+    {
+        Point start = GetPoint(from);
+        Point end = GetPoint(to);
+
+        HashSet<(Point, EntryPoint)> visited = [];
+        PriorityQueue<(Point, EntryPoint), long> frontier = new();
+        frontier.Enqueue((start, from), 0);
+
+        while (frontier.TryDequeue(out var state, out long distance))
+        {
+            if (state == (end, to)) return distance;
+            if (!visited.Add(state)) continue;
+
+            (Point point, EntryPoint entryPoint) = state;
+            Room room = Grid[point];
+
+            // stay in the same room but go to another exit
+            foreach (EntryPoint ep in Utils.Range(4)
+                .Select(i => (EntryPoint)i)
+                .Where(ep => ep != entryPoint)
+                .Where(ep => room[entryPoint, ep] < long.MaxValue) // cheeky optimisation
+                .Where(ep => !visited.Contains((point, ep))))
+                frontier.Enqueue((point, ep), distance + room[entryPoint, ep]);
+
+            // go to the neighbouring room
+            (Point p2, EntryPoint ep2) = Neighbour(point, entryPoint);
+            if (Grid.Contains(p2) && !visited.Contains((p2, ep2)))
+                frontier.Enqueue((p2, ep2), distance + room[entryPoint, ep2]);
         }
 
         return long.MaxValue;
