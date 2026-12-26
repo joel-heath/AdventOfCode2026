@@ -148,11 +148,7 @@ public class Day12 : IDay
     {
         { "Room \"T\":\r\n\r\n92tt9\r\n2929t\r\nTTt2T\r\nttt29\r\n99t9t\r\n\r\n##.##\r\n##..#\r\n..#..\r\n#...#\r\n##.##\r\n\r\n\r\nRoom \"t\":\r\n\r\nt9tt9\r\n9t2tt\r\nt9t9t\r\ntt22t\r\n9tt29\r\n\r\n##.##\r\n##..#\r\n..#..\r\n#..##\r\n##.##\r\n\r\n\r\nRoom \"9\":\r\n\r\n92229\r\nttt9t\r\nt2ttt\r\nt9t29\r\n9tt9t\r\n\r\n##.##\r\n###.#\r\n..#..\r\n#.###\r\n##.##\r\n\r\n\r\nRoom \"2\":\r\n\r\n92299\r\n222t2\r\n222t2\r\n9t222\r\n29229\r\n\r\n##.##\r\n#..##\r\n..#..\r\n##..#\r\n##.##", "19472200" }
     };
-    public Dictionary<string, string> UnitTestsP2 { get; } = new()
-    {
-        { "TestInput1", "ExpectedOutput1" },
-        { "TestInput2", "ExpectedOutput2" }
-    };
+    public Dictionary<string, string> UnitTestsP2 { get; } = [];
 
     public string SolvePart1(string input)
     {
@@ -173,8 +169,5 @@ public class Day12 : IDay
         return $"{current['T'][EntryPoint.West, EntryPoint.East]}";
     }
 
-    public string SolvePart2(string input)
-    {
-        return $"{string.Empty}";
-    }
+    public string SolvePart2(string input) => "[Deliver The Supplies]";
 }

@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Text;
-using static Google.OrTools.ConstraintSolver.RoutingModel.ResourceGroup;
 
 namespace AdventOfCode2026.Utilities;
 

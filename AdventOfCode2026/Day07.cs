@@ -1,6 +1,5 @@
 using AdventOfCode2026.Utilities;
 using Google.OrTools.LinearSolver;
-using System.Text.RegularExpressions;
 
 namespace AdventOfCode2026;
 
