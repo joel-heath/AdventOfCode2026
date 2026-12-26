@@ -128,7 +128,7 @@ public record RecursiveRoom : Room
             // go to the neighbouring room
             (Point p2, EntryPoint ep2) = Neighbour(point, entryPoint);
             if (Grid.Contains(p2) && !visited.Contains((p2, ep2)))
-                frontier.Enqueue((p2, ep2), distance + room[entryPoint, ep2]);
+                frontier.Enqueue((p2, ep2), distance + 1);
         }
 
         return long.MaxValue;
