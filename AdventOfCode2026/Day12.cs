@@ -17,9 +17,9 @@ public abstract record Room(char Label)
         => entryPoint switch
         {
             EntryPoint.North => (Width / 2, 0),
-            EntryPoint.East => (0, Width / 2),
+            EntryPoint.East => (Width - 1, Width / 2),
             EntryPoint.South => (Width / 2, Width - 1),
-            EntryPoint.West => (Width - 1, Width / 2),
+            EntryPoint.West => (0, Width / 2),
             _ => throw new InvalidOperationException()
         };
 
@@ -136,24 +136,18 @@ public class Day12 : IDay
         Dictionary<char, (MundaneRoom Mundane, Grid<char> Recursive)> rooms = input.Split(Environment.NewLine + Environment.NewLine + Environment.NewLine)
             .Select(room => room.Blocks())
             .Select(room => (
-                    Mundane: new MundaneRoom(room[0][6], Grid<char>.FromString(room[1])),
-                    Recursive: Grid<char>.FromString(room[2])))
+                    Mundane: new MundaneRoom(room[0][6], Grid<char>.FromString(room[2])),
+                    Recursive: Grid<char>.FromString(room[1])))
             .ToDictionary(room => room.Mundane.Label, room => room);
 
         const int EXPANSIONS = 10;
-        var roomWidth = rooms.Values.First().Mundane.Grid.Width;
-        var characterWidth = (long)Math.Pow(roomWidth, EXPANSIONS);
-        var roomCount = characterWidth / roomWidth;
 
-        (MundaneRoom mundane, Grid<char> recGrid) = rooms['T'];
-        Grid<Room> recursive = recGrid.ToGrid(label => (Room)rooms[label].Mundane);
-        // 8 more to go (im losing the plot a little)
-        foreach (var _ in Utils.Range(8))
-            recursive = recursive.ToGrid(room => (Room)new RecursiveRoom('\0', recursive));
+        Dictionary<char, Room> current = rooms.ToDictionary(kvp => kvp.Key, kvp => (Room)kvp.Value.Mundane);
 
-        RecursiveRoom finalRoom = new('\0', recursive);
+        foreach (var _ in Utils.Range(EXPANSIONS - 1))
+            current = rooms.ToDictionary(kvp => kvp.Key, kvp => (Room)new RecursiveRoom(kvp.Key, kvp.Value.Recursive.ToGrid(label => current[label])));
 
-        return $"{finalRoom[EntryPoint.West, EntryPoint.East]}";
+        return $"{current['T'][EntryPoint.West, EntryPoint.East]}";
     }
 
     public string SolvePart2(string input)
